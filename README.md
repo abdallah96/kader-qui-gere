@@ -1,4 +1,4 @@
-# Kader Qui Gère - Système de Point de Vente Restaurant
+# K-Gère - Système de Point de Vente Restaurant
 
 Une application Progressive Web App (PWA) moderne pour la gestion de restaurant, construite avec React, Next.js, TailwindCSS et Prisma.
 
@@ -74,7 +74,7 @@ Une application Progressive Web App (PWA) moderne pour la gestion de restaurant,
 1. **Cloner le repository**
 ```bash
 git clone <repository-url>
-cd kader-qui-gere
+cd k-gere
 ```
 
 2. **Installer les dépendances**

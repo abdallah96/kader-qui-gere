@@ -159,4 +159,4 @@ npx prisma studio
 
 ## 🎉 Félicitations !
 
-Votre app Kader Qui Gère est maintenant déployée et prête à être utilisée ! 
+Votre app K-Gère est maintenant déployée et prête à être utilisée ! 

@@ -23,6 +23,8 @@ model Restaurant {
   menuItems   MenuItem[]
   orders      Order[]
   users       User[]
+  stockMovements StockMovement[]
+  dailyReports DailyReport[]
 }
 
 model User {
@@ -36,6 +38,7 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   orders       Order[]
+  stockMovements StockMovement[]
   restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }
 
@@ -59,6 +62,9 @@ model MenuItem {
   image        String?
   isAvailable  Boolean     @default(true)
   stockLevel   Int         @default(0)
+  minStockLevel Int        @default(10)
+  maxStockLevel Int        @default(100)
+  unit         String      @default("pièces")
   categoryId   String
   restaurantId String
   createdAt    DateTime    @default(now())
@@ -66,6 +72,7 @@ model MenuItem {
   category     Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
   restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
   orderItems   OrderItem[]
+  stockMovements StockMovement[]
 }
 
 model Order {
@@ -93,4 +100,35 @@ model OrderItem {
   createdAt  DateTime @default(now())
   menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
   order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model StockMovement {
+  id          String   @id @default(cuid())
+  menuItemId  String
+  quantity    Int      // Positive for additions, negative for subtractions
+  type        String   // "RECEPTION", "SALE", "LOSS", "ADJUSTMENT", "INVENTORY"
+  reason      String?
+  notes       String?
+  userId      String
+  restaurantId String
+  createdAt   DateTime @default(now())
+  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id])
+  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+model DailyReport {
+  id            String   @id @default(cuid())
+  restaurantId  String
+  date          DateTime @db.Date
+  totalRevenue  Int      @default(0)
+  totalOrders   Int      @default(0)
+  averageOrderValue Int  @default(0)
+  topSellingItems Json?  // Store as JSON for flexibility
+  categorySales Json?    // Store as JSON for flexibility
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  
+  @@unique([restaurantId, date])
 }

@@ -11,13 +11,18 @@ import {
   PrinterIcon,
   CheckIcon
 } from '@heroicons/react/24/outline'
+import { useMenu } from '../../components/MenuContext'
+import { useSession } from 'next-auth/react'
 
 interface MenuItem {
   id: string
   name: string
   description: string
   price: number
-  category: string
+  category: {
+    id: string
+    name: string
+  }
   isAvailable: boolean
   stockLevel: number
 }
@@ -30,67 +35,9 @@ interface OrderItem {
   notes: string
 }
 
-// Mock data - in real app this would come from API
-const mockMenuItems: MenuItem[] = [
-  {
-    id: '1',
-    name: 'Salade César',
-    description: 'Laitue romaine, parmesan, croûtons, sauce césar',
-    price: 12.50,
-    category: 'Entrées',
-    isAvailable: true,
-    stockLevel: 20
-  },
-  {
-    id: '2',
-    name: 'Steak Frites',
-    description: 'Steak de bœuf, frites maison, sauce au poivre',
-    price: 24.00,
-    category: 'Plats',
-    isAvailable: true,
-    stockLevel: 15
-  },
-  {
-    id: '3',
-    name: 'Poulet Rôti',
-    description: 'Poulet fermier rôti, légumes de saison',
-    price: 18.50,
-    category: 'Plats',
-    isAvailable: true,
-    stockLevel: 12
-  },
-  {
-    id: '4',
-    name: 'Tiramisu',
-    description: 'Dessert italien classique',
-    price: 8.50,
-    category: 'Desserts',
-    isAvailable: true,
-    stockLevel: 10
-  },
-  {
-    id: '5',
-    name: 'Eau Minérale',
-    description: 'Eau minérale naturelle 50cl',
-    price: 3.50,
-    category: 'Boissons',
-    isAvailable: true,
-    stockLevel: 50
-  },
-  {
-    id: '6',
-    name: 'Vin Rouge',
-    description: 'Verre de vin rouge de la maison',
-    price: 6.00,
-    category: 'Boissons',
-    isAvailable: true,
-    stockLevel: 30
-  }
-]
-
-const categories = ['Tous', 'Entrées', 'Plats', 'Desserts', 'Boissons']
-
 export default function NewOrderPage() {
+  const { data: session, status } = useSession()
+  const { menuItems, categories, loading } = useMenu()
   const [selectedCategory, setSelectedCategory] = useState('Tous')
   const [orderItems, setOrderItems] = useState<OrderItem[]>([])
   const [tableNumber, setTableNumber] = useState('')
@@ -100,12 +47,22 @@ export default function NewOrderPage() {
   const [submittedOrder, setSubmittedOrder] = useState<any>(null)
   const router = useRouter()
 
-  const filteredItems = mockMenuItems.filter(item => {
-    const matchesCategory = selectedCategory === 'Tous' || item.category === selectedCategory
+  const filteredItems = menuItems.filter((item: MenuItem) => {
+    const matchesCategory = selectedCategory === 'Tous' || item.category.name === selectedCategory
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          item.description.toLowerCase().includes(searchTerm.toLowerCase())
     return matchesCategory && matchesSearch && item.isAvailable
   })
+
+  const categoryNames = ['Tous', ...categories.map(cat => cat.name)]
+
+  // Session and loading checks
+  if (status === "loading" || loading) {
+    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
+  }
+  if (!session?.user) {
+    return null
+  }
 
   const addToOrder = (item: MenuItem) => {
     const existingItem = orderItems.find(orderItem => orderItem.id === item.id)
@@ -173,7 +130,7 @@ export default function NewOrderPage() {
 
   const printReceipt = () => {
     const receipt = `
-      KADER QUI GÈRE
+      K-GÈRE
       ================
       ${new Date().toLocaleString('fr-FR')}
       
@@ -247,17 +204,17 @@ export default function NewOrderPage() {
                   />
                   
                   <div className="flex flex-wrap gap-2">
-                    {categories.map(category => (
+                    {categoryNames.map(categoryName => (
                       <button
-                        key={category}
-                        onClick={() => setSelectedCategory(category)}
+                        key={categoryName}
+                        onClick={() => setSelectedCategory(categoryName)}
                         className={`px-3 py-1 rounded-full text-sm font-medium transition-colors ${
-                          selectedCategory === category
+                          selectedCategory === categoryName
                             ? 'bg-primary-600 text-white'
                             : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                         }`}
                       >
-                        {category}
+                        {categoryName}
                       </button>
                     ))}
                   </div>

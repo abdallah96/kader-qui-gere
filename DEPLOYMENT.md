@@ -1,6 +1,6 @@
 # 🚀 Guide de Déploiement Production
 
-Ce guide vous explique comment déployer **Kader Qui Gère** en production pour que d'autres restaurants puissent l'utiliser.
+Ce guide vous explique comment déployer **K-Gère** en production pour que d'autres restaurants puissent l'utiliser.
 
 ## 📋 Prérequis
 
@@ -42,7 +42,7 @@ git push origin main
 1. **Aller sur** [vercel.com](https://vercel.com)
 2. **Se connecter** avec GitHub
 3. **Cliquer** "New Project"
-4. **Sélectionner** votre repository `kader-qui-gere`
+4. **Sélectionner** votre repository `k-gere`
 5. **Cliquer** "Deploy"
 
 ### 3. Configurer les Variables d'Environnement
@@ -58,7 +58,7 @@ NEXTAUTH_SECRET=votre-secret-tres-long-et-aleatoire
 NEXTAUTH_URL=https://votre-app.vercel.app
 
 # PWA
-NEXT_PUBLIC_APP_NAME=Kader Qui Gère
+NEXT_PUBLIC_APP_NAME=K-Gère
 NEXT_PUBLIC_APP_DESCRIPTION=Système de Point de Vente Restaurant
 ```
 
@@ -157,7 +157,7 @@ curl -X POST https://votre-app.vercel.app/api/restaurants \
 
 ### Domaine Personnalisé
 
-1. **Acheter** un domaine (ex: `kader-qui-gere.com`)
+1. **Acheter** un domaine (ex: `k-gere.com`)
 2. **Dans Vercel** : Settings > Domains
 3. **Ajouter** votre domaine
 4. **Mettre à jour** `NEXTAUTH_URL`

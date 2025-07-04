@@ -38,16 +38,18 @@ export async function PUT(
     const body = await request.json()
     const { name, description, price, categoryId, stockLevel, isAvailable } = body
 
+    const updateData: any = {}
+    
+    if (name !== undefined) updateData.name = name
+    if (description !== undefined) updateData.description = description
+    if (price !== undefined) updateData.price = parseInt(price)
+    if (categoryId !== undefined) updateData.categoryId = String(categoryId)
+    if (stockLevel !== undefined) updateData.stockLevel = parseInt(stockLevel)
+    if (isAvailable !== undefined) updateData.isAvailable = isAvailable
+
     const menuItem = await prisma.menuItem.update({
       where: { id: params.id },
-      data: {
-        name,
-        description,
-        price: parseFloat(price),
-        categoryId,
-        stockLevel: parseInt(stockLevel),
-        isAvailable
-      },
+      data: updateData,
       include: {
         category: true
       }

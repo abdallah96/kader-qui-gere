@@ -12,13 +12,17 @@ import {
   EyeSlashIcon
 } from '@heroicons/react/24/outline'
 import { useSession } from "next-auth/react"
+import { useMenu } from '../components/MenuContext'
 
 interface MenuItem {
   id: string
   name: string
   description: string
   price: number
-  category: string
+  category: {
+    id: string
+    name: string
+  }
   isAvailable: boolean
   stockLevel: number
   image?: string
@@ -30,78 +34,179 @@ interface Category {
   description?: string
 }
 
-// Mock data
-const mockCategories: Category[] = [
-  { id: '1', name: 'Entrées', description: 'Entrées et apéritifs' },
-  { id: '2', name: 'Plats', description: 'Plats principaux' },
-  { id: '3', name: 'Desserts', description: 'Desserts et pâtisseries' },
-  { id: '4', name: 'Boissons', description: 'Boissons et rafraîchissements' }
-]
+interface AddEditModalProps {
+  isOpen: boolean
+  onClose: () => void
+  onSubmit: (data: any) => void
+  item?: MenuItem | null
+  categories: Category[]
+}
 
-const mockMenuItems: MenuItem[] = [
-  {
-    id: '1',
-    name: 'Salade César',
-    description: 'Laitue romaine, parmesan, croûtons, sauce césar',
-    price: 12.50,
-    category: 'Entrées',
-    isAvailable: true,
-    stockLevel: 20
-  },
-  {
-    id: '2',
-    name: 'Steak Frites',
-    description: 'Steak de bœuf, frites maison, sauce au poivre',
-    price: 24.00,
-    category: 'Plats',
-    isAvailable: true,
-    stockLevel: 15
-  },
-  {
-    id: '3',
-    name: 'Poulet Rôti',
-    description: 'Poulet fermier rôti, légumes de saison',
-    price: 18.50,
-    category: 'Plats',
-    isAvailable: true,
-    stockLevel: 12
-  },
-  {
-    id: '4',
-    name: 'Tiramisu',
-    description: 'Dessert italien classique',
-    price: 8.50,
-    category: 'Desserts',
-    isAvailable: true,
-    stockLevel: 10
-  },
-  {
-    id: '5',
-    name: 'Eau Minérale',
-    description: 'Eau minérale naturelle 50cl',
-    price: 3.50,
-    category: 'Boissons',
-    isAvailable: true,
-    stockLevel: 50
-  },
-  {
-    id: '6',
-    name: 'Vin Rouge',
-    description: 'Verre de vin rouge de la maison',
-    price: 6.00,
-    category: 'Boissons',
-    isAvailable: true,
-    stockLevel: 30
+function AddEditModal({ isOpen, onClose, onSubmit, item, categories }: AddEditModalProps) {
+  const [formData, setFormData] = useState({
+    name: item?.name || '',
+    description: item?.description || '',
+    price: item?.price || 0,
+    categoryId: item?.category?.id || '',
+    stockLevel: item?.stockLevel || 0,
+    isAvailable: item?.isAvailable ?? true
+  })
+
+  useEffect(() => {
+    if (item) {
+      setFormData({
+        name: item.name,
+        description: item.description,
+        price: item.price,
+        categoryId: item.category.id,
+        stockLevel: item.stockLevel,
+        isAvailable: item.isAvailable
+      })
+    } else {
+      setFormData({
+        name: '',
+        description: '',
+        price: 0,
+        categoryId: '',
+        stockLevel: 0,
+        isAvailable: true
+      })
+    }
+  }, [item])
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    onSubmit(formData)
   }
-]
+
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+        <h2 className="text-xl font-semibold mb-4">
+          {item ? 'Modifier l\'article' : 'Ajouter un article'}
+        </h2>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Nom
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => setFormData({...formData, name: e.target.value})}
+              className="input-field"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Description
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({...formData, description: e.target.value})}
+              className="input-field"
+              rows={3}
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Prix (CFA)
+            </label>
+            <input
+              type="number"
+              step="0.01"
+              value={formData.price}
+              onChange={(e) => setFormData({...formData, price: parseFloat(e.target.value) || 0})}
+              className="input-field"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Catégorie
+            </label>
+            <select
+              value={formData.categoryId}
+              onChange={(e) => setFormData({...formData, categoryId: e.target.value})}
+              className="input-field"
+              required
+            >
+              <option value="">Sélectionner une catégorie</option>
+              {categories.map(category => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Stock
+            </label>
+            <input
+              type="number"
+              value={formData.stockLevel}
+              onChange={(e) => setFormData({...formData, stockLevel: parseInt(e.target.value) || 0})}
+              className="input-field"
+              min="0"
+            />
+          </div>
+          
+          <div className="flex items-center">
+            <input
+              type="checkbox"
+              id="isAvailable"
+              checked={formData.isAvailable}
+              onChange={(e) => setFormData({...formData, isAvailable: e.target.checked})}
+              className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+            />
+            <label htmlFor="isAvailable" className="ml-2 block text-sm text-gray-900">
+              Disponible
+            </label>
+          </div>
+          
+          <div className="flex justify-end space-x-3 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-secondary"
+            >
+              Annuler
+            </button>
+            <button
+              type="submit"
+              className="btn-primary"
+            >
+              {item ? 'Modifier' : 'Ajouter'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
 
 export default function MenuPage() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  const { 
+    menuItems, 
+    categories, 
+    loading, 
+    error, 
+    updateMenuItem, 
+    addMenuItem, 
+    deleteMenuItem 
+  } = useMenu()
 
-  // Move all useState hooks to the top before any conditional returns
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(mockMenuItems)
-  const [categories, setCategories] = useState<Category[]>(mockCategories)
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
@@ -113,46 +218,55 @@ export default function MenuPage() {
     }
   }, [status, router])
 
-  if (status === "loading") {
-    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
-  }
-  if (!session?.user) {
-    return null
-  }
-
+  // Filter menu items based on selected category and search term
   const filteredItems = menuItems.filter(item => {
-    const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory
+    const matchesCategory = selectedCategory === 'ALL' || item.category.name === selectedCategory
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
                          item.description.toLowerCase().includes(searchTerm.toLowerCase())
     return matchesCategory && matchesSearch
   })
 
-  const addMenuItem = (item: Omit<MenuItem, 'id'>) => {
-    const newItem: MenuItem = {
-      ...item,
-      id: Date.now().toString()
-    }
-    setMenuItems([...menuItems, newItem])
-    setShowAddModal(false)
-  }
-
-  const updateMenuItem = (id: string, updates: Partial<MenuItem>) => {
-    setMenuItems(menuItems.map(item =>
-      item.id === id ? { ...item, ...updates } : item
-    ))
-    setEditingItem(null)
-  }
-
-  const deleteMenuItem = (id: string) => {
-    if (confirm('Êtes-vous sûr de vouloir supprimer cet article ?')) {
-      setMenuItems(menuItems.filter(item => item.id !== id))
+  const handleAddMenuItem = async (itemData: any) => {
+    try {
+      await addMenuItem(itemData)
+      setShowAddModal(false)
+    } catch (error) {
+      // Error is handled by the context
     }
   }
 
-  const toggleAvailability = (id: string) => {
-    setMenuItems(menuItems.map(item =>
-      item.id === id ? { ...item, isAvailable: !item.isAvailable } : item
-    ))
+  const handleUpdateMenuItem = async (id: string, updates: any) => {
+    try {
+      await updateMenuItem(id, updates)
+      setEditingItem(null)
+    } catch (error) {
+      // Error is handled by the context
+    }
+  }
+
+  const handleDeleteMenuItem = async (id: string) => {
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cet article ?')) return
+    
+    try {
+      await deleteMenuItem(id)
+    } catch (error) {
+      // Error is handled by the context
+    }
+  }
+
+  const toggleAvailability = async (id: string, currentStatus: boolean) => {
+    try {
+      await updateMenuItem(id, { isAvailable: !currentStatus })
+    } catch (error) {
+      // Error is handled by the context
+    }
+  }
+
+  if (status === "loading") {
+    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
+  }
+  if (!session?.user) {
+    return null
   }
 
   return (
@@ -183,6 +297,13 @@ export default function MenuPage() {
 
       <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <div className="px-4 py-6 sm:px-0">
+          {/* Error Message */}
+          {error && (
+            <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-lg">
+              <p className="text-red-800">{error}</p>
+            </div>
+          )}
+
           {/* Filters */}
           <div className="mb-6 space-y-4">
             <input
@@ -220,65 +341,99 @@ export default function MenuPage() {
             </div>
           </div>
 
+          {/* Loading State */}
+          {loading && (
+            <div className="flex justify-center items-center py-12">
+              <div className="text-gray-500">Chargement du menu...</div>
+            </div>
+          )}
+
           {/* Menu Items Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredItems.map(item => (
-              <div key={item.id} className="bg-white rounded-lg shadow p-6">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex-1">
-                    <h3 className="text-lg font-medium text-gray-900">{item.name}</h3>
-                    <p className="text-sm text-gray-600 mt-1">{item.description}</p>
-                    <p className="text-lg font-semibold text-primary-600 mt-2">
-                      {formatCurrency(item.price)}
-                    </p>
+          {!loading && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredItems.map(item => (
+                <div key={item.id} className="bg-white rounded-lg shadow p-6">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-medium text-gray-900">{item.name}</h3>
+                      <p className="text-sm text-gray-600 mt-1">{item.description}</p>
+                      <p className="text-lg font-semibold text-primary-600 mt-2">
+                        {formatCurrency(item.price)}
+                      </p>
+                    </div>
+                    <div className="flex items-center space-x-2">
+                      <button
+                        onClick={() => toggleAvailability(item.id, item.isAvailable)}
+                        className={`p-2 rounded-full ${
+                          item.isAvailable 
+                            ? 'text-green-600 hover:bg-green-50' 
+                            : 'text-red-600 hover:bg-red-50'
+                        }`}
+                      >
+                        {item.isAvailable ? (
+                          <EyeIcon className="h-5 w-5" />
+                        ) : (
+                          <EyeSlashIcon className="h-5 w-5" />
+                        )}
+                      </button>
+                      <button
+                        onClick={() => setEditingItem(item)}
+                        className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full"
+                      >
+                        <PencilIcon className="h-5 w-5" />
+                      </button>
+                      <button
+                        onClick={() => handleDeleteMenuItem(item.id)}
+                        className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"
+                      >
+                        <TrashIcon className="h-5 w-5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center space-x-2">
-                    <button
-                      onClick={() => toggleAvailability(item.id)}
-                      className={`p-2 rounded-full ${
-                        item.isAvailable 
-                          ? 'text-green-600 hover:bg-green-50' 
-                          : 'text-red-600 hover:bg-red-50'
-                      }`}
-                    >
-                      {item.isAvailable ? (
-                        <EyeIcon className="h-5 w-5" />
-                      ) : (
-                        <EyeSlashIcon className="h-5 w-5" />
-                      )}
-                    </button>
-                    <button
-                      onClick={() => setEditingItem(item)}
-                      className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full"
-                    >
-                      <PencilIcon className="h-5 w-5" />
-                    </button>
-                    <button
-                      onClick={() => deleteMenuItem(item.id)}
-                      className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"
-                    >
-                      <TrashIcon className="h-5 w-5" />
-                    </button>
+                  
+                  <div className="flex justify-between items-center text-sm text-gray-500">
+                    <span>Catégorie: {item.category.name}</span>
+                    <span>Stock: {item.stockLevel}</span>
+                  </div>
+                  
+                  <div className={`mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                    item.isAvailable 
+                      ? 'bg-green-100 text-green-800' 
+                      : 'bg-red-100 text-red-800'
+                  }`}>
+                    {item.isAvailable ? 'Disponible' : 'Indisponible'}
                   </div>
                 </div>
-                
-                <div className="flex justify-between items-center text-sm text-gray-500">
-                  <span>Catégorie: {item.category}</span>
-                  <span>Stock: {item.stockLevel}</span>
-                </div>
-                
-                <div className={`mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                  item.isAvailable 
-                    ? 'bg-green-100 text-green-800' 
-                    : 'bg-red-100 text-red-800'
-                }`}>
-                  {item.isAvailable ? 'Disponible' : 'Indisponible'}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
+
+          {/* Empty State */}
+          {!loading && filteredItems.length === 0 && (
+            <div className="text-center py-12">
+              <p className="text-gray-500">Aucun article trouvé</p>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* Add/Edit Modal */}
+      <AddEditModal
+        isOpen={showAddModal || !!editingItem}
+        onClose={() => {
+          setShowAddModal(false)
+          setEditingItem(null)
+        }}
+        onSubmit={(data) => {
+          if (editingItem) {
+            handleUpdateMenuItem(editingItem.id, data)
+          } else {
+            handleAddMenuItem(data)
+          }
+        }}
+        item={editingItem}
+        categories={categories}
+      />
     </div>
   )
 } 

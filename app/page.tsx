@@ -8,7 +8,9 @@ import {
   ChartBarIcon,
   CogIcon,
   UserGroupIcon,
-  LockClosedIcon
+  LockClosedIcon,
+  CubeIcon,
+  PresentationChartLineIcon
 } from "@heroicons/react/24/outline"
 
 export default function HomePage() {
@@ -54,13 +56,26 @@ export default function HomePage() {
       roles: ["WAITER", "KITCHEN", "ADMIN"]
     },
     {
-      title: "Menu & Stock",
-      description: "Gérer le menu et les stocks",
+      title: "Gestion du Menu",
+      description: "Gérer les articles du menu",
       icon: CogIcon,
       href: "/menu",
       roles: ["ADMIN"]
     },
-
+    {
+      title: "Gestion des Stocks",
+      description: "Suivre et ajuster les stocks",
+      icon: CubeIcon,
+      href: "/stock",
+      roles: ["ADMIN"]
+    },
+    {
+      title: "Analytics",
+      description: "Analyses et rapports de vente",
+      icon: PresentationChartLineIcon,
+      href: "/analytics",
+      roles: ["ADMIN"]
+    }
   ].filter(item => item.roles.includes(userRole))
 
   return (
@@ -70,7 +85,7 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
-              <h1 className="text-2xl font-bold text-gray-900">Kader Qui Gère</h1>
+              <h1 className="text-2xl font-bold text-gray-900">K-Gère</h1>
               <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary-100 text-primary-800">
                 {userRole === "WAITER" ? "Serveur" : userRole === "KITCHEN" ? "Cuisine" : "Admin"}
               </span>
@@ -89,8 +104,8 @@ export default function HomePage() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto py-10 px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-6">
+      <main className="max-w-6xl mx-auto py-10 px-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {menuItems.map(item => (
             <a
               key={item.title}

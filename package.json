@@ -1,7 +1,7 @@
 {
-  "name": "kader-qui-gere-pos",
+  "name": "k-gere-pos",
   "version": "1.0.0",
-  "description": "Système de Point de Vente pour Restaurant - PWA",
+  "description": "K-Gère - Système de Point de Vente pour Restaurant - PWA",
   "private": true,
   "scripts": {
     "dev": "next dev",

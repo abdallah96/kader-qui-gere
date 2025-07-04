@@ -8,11 +8,15 @@ async function main() {
   // Create restaurant first
   const restaurant = await prisma.restaurant.upsert({
     where: { id: '1' },
-    update: {},
+    update: {
+      name: 'Restaurant K-Gère',
+      slug: 'k-gere',
+      description: 'Restaurant gastronomique français'
+    },
     create: {
       id: '1',
-      name: 'Restaurant Kader Qui Gère',
-      slug: 'kader-qui-gere',
+      name: 'Restaurant K-Gère',
+      slug: 'k-gere',
       description: 'Restaurant gastronomique français'
     }
   })
@@ -78,7 +82,10 @@ async function main() {
         categoryId: '1',
         restaurantId: restaurant.id,
         isAvailable: true,
-        stockLevel: 20
+        stockLevel: 20,
+        minStockLevel: 10,
+        maxStockLevel: 50,
+        unit: 'portions'
       }
     }),
     prisma.menuItem.upsert({
