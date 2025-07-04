@@ -10,6 +10,7 @@ import {
   XMarkIcon,
   ClockIcon
 } from '@heroicons/react/24/outline'
+import { useSession } from "next-auth/react"
 
 interface Order {
   id: string
@@ -86,10 +87,26 @@ const statusLabels = {
 }
 
 export default function OrdersPage() {
+  const { data: session, status } = useSession()
+  const router = useRouter()
+
+  // Move all useState hooks to the top before any conditional returns
   const [orders, setOrders] = useState<Order[]>(mockOrders)
   const [selectedStatus, setSelectedStatus] = useState<string>('ALL')
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
-  const router = useRouter()
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/auth/signin")
+    }
+  }, [status, router])
+
+  if (status === "loading") {
+    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
+  }
+  if (!session?.user) {
+    return null
+  }
 
   const filteredOrders = orders.filter(order => 
     selectedStatus === 'ALL' || order.status === selectedStatus
@@ -101,8 +118,6 @@ export default function OrdersPage() {
     ))
   }
 
-
-
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -111,7 +126,7 @@ export default function OrdersPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.back()}
+                onClick={() => router.push('/')}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <ArrowLeftIcon className="h-6 w-6" />
@@ -186,20 +201,23 @@ export default function OrdersPage() {
                 <div className="border-t pt-4 mb-4">
                   <div className="flex justify-between items-center">
                     <span className="font-medium">Total</span>
-                    <span className="text-lg font-semibold">{formatCurrency(order.total)}</span>
+                    <span className="text-lg font-semibold text-primary-600">
+                      {formatCurrency(order.total)}
+                    </span>
                   </div>
                   <p className="text-xs text-gray-500 mt-1">
                     {getTimeAgo(order.createdAt)}
                   </p>
                 </div>
 
+                {/* Action Buttons */}
                 <div className="flex space-x-2">
                   <button
                     onClick={() => setSelectedOrder(order)}
                     className="flex-1 btn-secondary text-sm"
                   >
                     <EyeIcon className="h-4 w-4 inline mr-1" />
-                    Détails
+                    Voir
                   </button>
                   
                   {order.status === 'PENDING' && (
@@ -225,11 +243,11 @@ export default function OrdersPage() {
                       onClick={() => updateOrderStatus(order.id, 'SERVED')}
                       className="btn-success text-sm"
                     >
-                      <CheckIcon className="h-4 w-4" />
+                      Servi
                     </button>
                   )}
                   
-                  {(order.status === 'PENDING' || order.status === 'PREPARING') && (
+                  {['PENDING', 'PREPARING'].includes(order.status) && (
                     <button
                       onClick={() => updateOrderStatus(order.id, 'CANCELLED')}
                       className="btn-danger text-sm"
@@ -250,10 +268,10 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {/* Order Details Modal */}
+      {/* Order Detail Modal */}
       {selectedOrder && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full max-h-[80vh] overflow-y-auto">
+          <div className="bg-white rounded-lg max-w-md w-full">
             <div className="p-6">
               <div className="flex justify-between items-start mb-4">
                 <h2 className="text-xl font-semibold">Commande #{selectedOrder.id}</h2>
@@ -264,59 +282,55 @@ export default function OrdersPage() {
                   <XMarkIcon className="h-6 w-6" />
                 </button>
               </div>
-
+              
               <div className="space-y-4">
+                <div>
+                  <p className="text-sm text-gray-600">Client</p>
+                  <p className="font-medium">
+                    {selectedOrder.customerName || 'Non spécifié'}
+                  </p>
+                </div>
+                
                 <div>
                   <p className="text-sm text-gray-600">Table</p>
                   <p className="font-medium">
                     {selectedOrder.tableNumber ? `Table ${selectedOrder.tableNumber}` : 'À emporter'}
                   </p>
                 </div>
-
-                {selectedOrder.customerName && (
-                  <div>
-                    <p className="text-sm text-gray-600">Client</p>
-                    <p className="font-medium">{selectedOrder.customerName}</p>
-                  </div>
-                )}
-
+                
                 <div>
-                  <p className="text-sm text-gray-600">Statut</p>
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[selectedOrder.status]}`}>
-                    {statusLabels[selectedOrder.status]}
-                  </span>
-                </div>
-
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">Articles</p>
+                  <p className="text-sm text-gray-600">Articles</p>
                   <div className="space-y-2">
                     {selectedOrder.items.map(item => (
-                      <div key={item.id} className="border rounded p-3">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <p className="font-medium">{item.name}</p>
-                            <p className="text-sm text-gray-600">
-                              {item.quantity}x {item.price.toFixed(2)}€
-                            </p>
-                            {item.notes && (
-                              <p className="text-sm text-gray-500 mt-1">
-                                Notes: {item.notes}
-                              </p>
-                            )}
-                          </div>
-                                                       <span className="font-medium">
-                               {formatCurrency(item.price * item.quantity)}
-                             </span>
-                        </div>
+                      <div key={item.id} className="flex justify-between">
+                        <span>{item.quantity}x {item.name}</span>
+                        <span>{formatCurrency(item.price * item.quantity)}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-
+                
+                {selectedOrder.items.some(item => item.notes) && (
+                  <div>
+                    <p className="text-sm text-gray-600">Notes</p>
+                    <div className="space-y-1">
+                      {selectedOrder.items.map(item => 
+                        item.notes && (
+                          <p key={item.id} className="text-sm">
+                            <span className="font-medium">{item.name}:</span> {item.notes}
+                          </p>
+                        )
+                      )}
+                    </div>
+                  </div>
+                )}
+                
                 <div className="border-t pt-4">
-                  <div className="flex justify-between items-center text-lg font-semibold">
-                    <span>Total</span>
-                                         <span>{formatCurrency(selectedOrder.total)}</span>
+                  <div className="flex justify-between items-center">
+                    <span className="font-medium">Total</span>
+                    <span className="text-lg font-semibold text-primary-600">
+                      {formatCurrency(selectedOrder.total)}
+                    </span>
                   </div>
                 </div>
               </div>

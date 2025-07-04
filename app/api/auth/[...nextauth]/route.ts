@@ -45,8 +45,8 @@ const handler = NextAuth({
             email: user.email,
             name: user.name,
             role: user.role,
-            // restaurantId: user.restaurantId, // removed
-            // restaurant: user.restaurant // removed
+            restaurantId: user.restaurantId,
+            restaurant: user.restaurant
           }
         } catch (error) {
           console.error('Auth error:', error)
@@ -59,8 +59,8 @@ const handler = NextAuth({
     async jwt({ token, user }) {
       if (user) {
         token.role = (user as any).role
-        // token.restaurantId = (user as any).restaurantId // removed
-        // token.restaurant = (user as any).restaurant // removed
+        token.restaurantId = (user as any).restaurantId
+        token.restaurant = (user as any).restaurant
       }
       return token
     },
@@ -68,8 +68,8 @@ const handler = NextAuth({
       if (session.user) {
         (session.user as any).id = token.id
         ;(session.user as any).role = token.role
-        // ;(session.user as any).restaurantId = token.restaurantId // removed
-        // ;(session.user as any).restaurant = token.restaurant // removed
+        ;(session.user as any).restaurantId = token.restaurantId
+        ;(session.user as any).restaurant = token.restaurant
       }
       return session
     }
@@ -78,8 +78,14 @@ const handler = NextAuth({
     signIn: '/auth/signin',
   },
   session: {
-    strategy: 'jwt'
-  }
+    strategy: 'jwt',
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  jwt: {
+    maxAge: 30 * 24 * 60 * 60, // 30 days
+  },
+  secret: process.env.NEXTAUTH_SECRET || "fallback-secret-key-for-development",
+  debug: process.env.NODE_ENV === 'development',
 })
 
 export { handler as GET, handler as POST } 

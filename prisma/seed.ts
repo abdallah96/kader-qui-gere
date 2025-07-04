@@ -5,6 +5,20 @@ const prisma = new PrismaClient()
 async function main() {
   console.log('🌱 Starting database seed...')
 
+  // Create restaurant first
+  const restaurant = await prisma.restaurant.upsert({
+    where: { id: '1' },
+    update: {},
+    create: {
+      id: '1',
+      name: 'Restaurant Kader Qui Gère',
+      slug: 'kader-qui-gere',
+      description: 'Restaurant gastronomique français'
+    }
+  })
+
+  console.log('✅ Restaurant created')
+
   // Create categories
   const categories = await Promise.all([
     prisma.category.upsert({
@@ -13,7 +27,8 @@ async function main() {
       create: {
         id: '1',
         name: 'Entrées',
-        description: 'Entrées et apéritifs'
+        description: 'Entrées et apéritifs',
+        restaurantId: restaurant.id
       }
     }),
     prisma.category.upsert({
@@ -22,7 +37,8 @@ async function main() {
       create: {
         id: '2',
         name: 'Plats',
-        description: 'Plats principaux'
+        description: 'Plats principaux',
+        restaurantId: restaurant.id
       }
     }),
     prisma.category.upsert({
@@ -31,7 +47,8 @@ async function main() {
       create: {
         id: '3',
         name: 'Desserts',
-        description: 'Desserts et pâtisseries'
+        description: 'Desserts et pâtisseries',
+        restaurantId: restaurant.id
       }
     }),
     prisma.category.upsert({
@@ -40,7 +57,8 @@ async function main() {
       create: {
         id: '4',
         name: 'Boissons',
-        description: 'Boissons et rafraîchissements'
+        description: 'Boissons et rafraîchissements',
+        restaurantId: restaurant.id
       }
     })
   ])
@@ -58,6 +76,7 @@ async function main() {
         description: 'Laitue romaine, parmesan, croûtons, sauce césar',
         price: 1250,
         categoryId: '1',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 20
       }
@@ -71,6 +90,7 @@ async function main() {
         description: 'Steak de bœuf, frites maison, sauce au poivre',
         price: 2400,
         categoryId: '2',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 15
       }
@@ -84,6 +104,7 @@ async function main() {
         description: 'Poulet fermier rôti, légumes de saison',
         price: 1850,
         categoryId: '2',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 12
       }
@@ -97,6 +118,7 @@ async function main() {
         description: 'Dessert italien classique',
         price: 850,
         categoryId: '3',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 10
       }
@@ -110,6 +132,7 @@ async function main() {
         description: 'Eau minérale naturelle 50cl',
         price: 350,
         categoryId: '4',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 50
       }
@@ -123,6 +146,7 @@ async function main() {
         description: 'Verre de vin rouge de la maison',
         price: 600,
         categoryId: '4',
+        restaurantId: restaurant.id,
         isAvailable: true,
         stockLevel: 30
       }
@@ -140,7 +164,8 @@ async function main() {
         email: 'waiter@restaurant.com',
         name: 'Serveur',
         role: 'WAITER',
-        password: 'password123' // In production, use hashed passwords
+        password: 'password123', // In production, use hashed passwords
+        restaurantId: restaurant.id
       }
     }),
     prisma.user.upsert({
@@ -150,7 +175,8 @@ async function main() {
         email: 'kitchen@restaurant.com',
         name: 'Cuisine',
         role: 'KITCHEN',
-        password: 'password123'
+        password: 'password123',
+        restaurantId: restaurant.id
       }
     }),
     prisma.user.upsert({
@@ -160,7 +186,8 @@ async function main() {
         email: 'admin@restaurant.com',
         name: 'Administrateur',
         role: 'ADMIN',
-        password: 'password123'
+        password: 'password123',
+        restaurantId: restaurant.id
       }
     })
   ])
@@ -176,6 +203,7 @@ async function main() {
         status: 'PENDING',
         total: 4550,
         userId: users[0].id,
+        restaurantId: restaurant.id,
         orderItems: {
           create: [
             {
@@ -199,6 +227,7 @@ async function main() {
         status: 'PREPARING',
         total: 3200,
         userId: users[0].id,
+        restaurantId: restaurant.id,
         orderItems: {
           create: [
             {

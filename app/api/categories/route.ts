@@ -29,7 +29,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, description } = body
+    const { name, description, restaurantId } = body
 
     if (!name) {
       return NextResponse.json(
@@ -37,11 +37,18 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+    if (!restaurantId) {
+      return NextResponse.json(
+        { error: 'restaurantId is required' },
+        { status: 400 }
+      )
+    }
 
     const category = await prisma.category.create({
       data: {
         name,
-        description
+        description,
+        restaurantId
       }
     })
 

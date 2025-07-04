@@ -8,7 +8,8 @@ import {
   PlusIcon,
   MinusIcon,
   TrashIcon,
-  PrinterIcon
+  PrinterIcon,
+  CheckIcon
 } from '@heroicons/react/24/outline'
 
 interface MenuItem {
@@ -95,6 +96,8 @@ export default function NewOrderPage() {
   const [tableNumber, setTableNumber] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
+  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [submittedOrder, setSubmittedOrder] = useState<any>(null)
   const router = useRouter()
 
   const filteredItems = mockMenuItems.filter(item => {
@@ -164,8 +167,8 @@ export default function NewOrderPage() {
     }
 
     console.log('Order submitted:', order)
-    alert('Commande soumise avec succès!')
-    router.push('/orders')
+    setSubmittedOrder(order)
+    setShowSuccessModal(true)
   }
 
   const printReceipt = () => {
@@ -194,6 +197,18 @@ export default function NewOrderPage() {
     printWindow?.print()
   }
 
+  const handleBackToHome = () => {
+    router.push('/')
+  }
+
+  const handleNewOrder = () => {
+    setOrderItems([])
+    setTableNumber('')
+    setCustomerName('')
+    setShowSuccessModal(false)
+    setSubmittedOrder(null)
+  }
+
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -202,7 +217,7 @@ export default function NewOrderPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.back()}
+                onClick={handleBackToHome}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <ArrowLeftIcon className="h-6 w-6" />
@@ -388,6 +403,49 @@ export default function NewOrderPage() {
           </div>
         </div>
       </div>
+
+      {/* Success Modal */}
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <div className="text-center">
+              <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 mb-4">
+                <CheckIcon className="h-6 w-6 text-green-600" />
+              </div>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                Commande Soumise!
+              </h3>
+              <p className="text-sm text-gray-600 mb-6">
+                Votre commande a été enregistrée avec succès.
+              </p>
+              
+              <div className="space-y-3">
+                <button
+                  onClick={printReceipt}
+                  className="w-full btn-secondary"
+                >
+                  <PrinterIcon className="h-4 w-4 inline mr-2" />
+                  Imprimer le Reçu
+                </button>
+                
+                <button
+                  onClick={handleNewOrder}
+                  className="w-full btn-primary"
+                >
+                  Nouvelle Commande
+                </button>
+                
+                <button
+                  onClick={handleBackToHome}
+                  className="w-full btn-outline"
+                >
+                  Retour à l'Accueil
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 } 

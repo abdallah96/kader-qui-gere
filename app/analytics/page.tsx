@@ -11,6 +11,7 @@ import {
   ChartBarIcon,
   CalendarIcon
 } from '@heroicons/react/24/outline'
+import { useSession } from "next-auth/react"
 
 interface SalesData {
   date: string
@@ -52,17 +53,31 @@ const mockCategoryStats = [
 ]
 
 export default function AnalyticsPage() {
+  const { data: session, status } = useSession()
+  const router = useRouter()
+
+  // Move all useState hooks to the top before any conditional returns
   const [selectedPeriod, setSelectedPeriod] = useState('week')
   const [salesData, setSalesData] = useState<SalesData[]>(mockSalesData)
   const [topItems, setTopItems] = useState<TopItem[]>(mockTopItems)
-  const router = useRouter()
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/auth/signin")
+    }
+  }, [status, router])
+
+  if (status === "loading") {
+    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
+  }
+  if (!session?.user) {
+    return null
+  }
 
   const totalRevenue = salesData.reduce((sum, day) => sum + day.total, 0)
   const totalOrders = salesData.reduce((sum, day) => sum + day.orders, 0)
   const totalItems = salesData.reduce((sum, day) => sum + day.items, 0)
   const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0
-
-
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -72,7 +87,7 @@ export default function AnalyticsPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.back()}
+                onClick={() => router.push('/')}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <ArrowLeftIcon className="h-6 w-6" />
@@ -191,16 +206,16 @@ export default function AnalyticsPage() {
                 {topItems.map((item, index) => (
                   <div key={item.name} className="flex items-center justify-between">
                     <div className="flex items-center space-x-3">
-                      <div className="w-6 h-6 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center text-xs font-medium">
+                      <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center text-primary-600 font-medium text-sm">
                         {index + 1}
                       </div>
                       <div>
-                        <div className="font-medium text-gray-900">{item.name}</div>
-                        <div className="text-sm text-gray-500">{item.quantity} vendus</div>
+                        <p className="font-medium text-gray-900">{item.name}</p>
+                        <p className="text-sm text-gray-500">{item.quantity} vendus</p>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-medium">{formatCurrency(item.revenue)}</div>
+                      <p className="font-medium text-gray-900">{formatCurrency(item.revenue)}</p>
                     </div>
                   </div>
                 ))}
@@ -209,55 +224,20 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Category Breakdown */}
-          <div className="mt-8 bg-white rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Répartition par catégorie</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {mockCategoryStats.map((category) => (
-                <div key={category.name} className="border rounded-lg p-4">
-                  <div className="flex justify-between items-center mb-2">
+          <div className="mt-8">
+            <div className="bg-white rounded-lg shadow p-6">
+              <h3 className="text-lg font-medium text-gray-900 mb-4">Répartition par catégorie</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                {mockCategoryStats.map((category) => (
+                  <div key={category.name} className="text-center">
+                    <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                      <span className="text-primary-600 font-semibold">{category.percentage}%</span>
+                    </div>
                     <h4 className="font-medium text-gray-900">{category.name}</h4>
-                    <span className="text-sm text-gray-500">{category.percentage}%</span>
+                    <p className="text-sm text-gray-500">{formatCurrency(category.revenue)}</p>
                   </div>
-                  <div className="text-2xl font-semibold text-primary-600">
-                    {formatCurrency(category.revenue)}
-                  </div>
-                  <div className="mt-2">
-                    <div className="bg-gray-200 rounded-full h-2">
-                      <div 
-                        className="bg-primary-600 h-2 rounded-full"
-                        style={{ width: `${category.percentage}%` }}
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Recent Activity */}
-          <div className="mt-8 bg-white rounded-lg shadow p-6">
-            <h3 className="text-lg font-medium text-gray-900 mb-4">Activité récente</h3>
-            <div className="space-y-4">
-              {salesData.slice(-5).reverse().map((day) => (
-                <div key={day.date} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                    <div>
-                      <div className="font-medium text-gray-900">
-                        {day.orders} commandes traitées
-                      </div>
-                      <div className="text-sm text-gray-500">
-                        {formatDate(day.date)} • {day.items} articles vendus
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-medium text-gray-900">
-                      {formatCurrency(day.total)}
-                    </div>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>

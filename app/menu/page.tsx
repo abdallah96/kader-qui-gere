@@ -11,6 +11,7 @@ import {
   EyeIcon,
   EyeSlashIcon
 } from '@heroicons/react/24/outline'
+import { useSession } from "next-auth/react"
 
 interface MenuItem {
   id: string
@@ -95,13 +96,29 @@ const mockMenuItems: MenuItem[] = [
 ]
 
 export default function MenuPage() {
+  const { data: session, status } = useSession()
+  const router = useRouter()
+
+  // Move all useState hooks to the top before any conditional returns
   const [menuItems, setMenuItems] = useState<MenuItem[]>(mockMenuItems)
   const [categories, setCategories] = useState<Category[]>(mockCategories)
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL')
   const [searchTerm, setSearchTerm] = useState('')
   const [showAddModal, setShowAddModal] = useState(false)
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null)
-  const router = useRouter()
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace("/auth/signin")
+    }
+  }, [status, router])
+
+  if (status === "loading") {
+    return <div className="min-h-screen flex items-center justify-center">Chargement...</div>
+  }
+  if (!session?.user) {
+    return null
+  }
 
   const filteredItems = menuItems.filter(item => {
     const matchesCategory = selectedCategory === 'ALL' || item.category === selectedCategory
@@ -146,7 +163,7 @@ export default function MenuPage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-4">
               <button
-                onClick={() => router.back()}
+                onClick={() => router.push('/')}
                 className="text-gray-400 hover:text-gray-600"
               >
                 <ArrowLeftIcon className="h-6 w-6" />
@@ -185,7 +202,7 @@ export default function MenuPage() {
                     : 'bg-gray-200 text-gray-700 hover:bg-gray-300'
                 }`}
               >
-                Toutes les catégories
+                Tous
               </button>
               {categories.map(category => (
                 <button
@@ -210,205 +227,58 @@ export default function MenuPage() {
                 <div className="flex justify-between items-start mb-4">
                   <div className="flex-1">
                     <h3 className="text-lg font-medium text-gray-900">{item.name}</h3>
-                    <p className="text-sm text-gray-600">{item.description}</p>
-                    <p className="text-sm text-gray-500 mt-1">{item.category}</p>
+                    <p className="text-sm text-gray-600 mt-1">{item.description}</p>
+                    <p className="text-lg font-semibold text-primary-600 mt-2">
+                      {formatCurrency(item.price)}
+                    </p>
                   </div>
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={() => toggleAvailability(item.id)}
-                      className={`p-1 rounded ${
+                      className={`p-2 rounded-full ${
                         item.isAvailable 
-                          ? 'text-green-600 hover:text-green-700' 
-                          : 'text-red-600 hover:text-red-700'
+                          ? 'text-green-600 hover:bg-green-50' 
+                          : 'text-red-600 hover:bg-red-50'
                       }`}
                     >
                       {item.isAvailable ? (
-                        <EyeIcon className="h-4 w-4" />
+                        <EyeIcon className="h-5 w-5" />
                       ) : (
-                        <EyeSlashIcon className="h-4 w-4" />
+                        <EyeSlashIcon className="h-5 w-5" />
                       )}
                     </button>
                     <button
                       onClick={() => setEditingItem(item)}
-                      className="text-gray-400 hover:text-gray-600 p-1 rounded"
+                      className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-full"
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <PencilIcon className="h-5 w-5" />
                     </button>
                     <button
                       onClick={() => deleteMenuItem(item.id)}
-                      className="text-red-400 hover:text-red-600 p-1 rounded"
+                      className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-full"
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <TrashIcon className="h-5 w-5" />
                     </button>
                   </div>
                 </div>
-
-                <div className="space-y-2 mb-4">
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Prix</span>
-                    <span className="font-medium">{formatCurrency(item.price)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-sm text-gray-600">Stock</span>
-                    <span className={`font-medium ${
-                      item.stockLevel < 5 ? 'text-red-600' : 
-                      item.stockLevel < 10 ? 'text-yellow-600' : 'text-green-600'
-                    }`}>
-                      {item.stockLevel} unités
-                    </span>
-                  </div>
+                
+                <div className="flex justify-between items-center text-sm text-gray-500">
+                  <span>Catégorie: {item.category}</span>
+                  <span>Stock: {item.stockLevel}</span>
                 </div>
-
-                <div className="flex space-x-2">
-                  <button
-                    onClick={() => setEditingItem(item)}
-                    className="flex-1 btn-secondary text-sm"
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    onClick={() => updateMenuItem(item.id, { stockLevel: item.stockLevel + 1 })}
-                    className="btn-success text-sm"
-                  >
-                    +1 Stock
-                  </button>
+                
+                <div className={`mt-2 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                  item.isAvailable 
+                    ? 'bg-green-100 text-green-800' 
+                    : 'bg-red-100 text-red-800'
+                }`}>
+                  {item.isAvailable ? 'Disponible' : 'Indisponible'}
                 </div>
               </div>
             ))}
           </div>
-
-          {filteredItems.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Aucun article trouvé</p>
-            </div>
-          )}
         </div>
       </div>
-
-      {/* Add/Edit Modal */}
-      {(showAddModal || editingItem) && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg max-w-md w-full">
-            <div className="p-6">
-              <h2 className="text-xl font-semibold mb-4">
-                {editingItem ? 'Modifier l\'article' : 'Ajouter un article'}
-              </h2>
-              
-              <form onSubmit={(e) => {
-                e.preventDefault()
-                const formData = new FormData(e.currentTarget)
-                const itemData = {
-                  name: formData.get('name') as string,
-                  description: formData.get('description') as string,
-                  price: parseFloat(formData.get('price') as string),
-                  category: formData.get('category') as string,
-                  stockLevel: parseInt(formData.get('stockLevel') as string),
-                  isAvailable: true
-                }
-                
-                if (editingItem) {
-                  updateMenuItem(editingItem.id, itemData)
-                } else {
-                  addMenuItem(itemData)
-                }
-              }}>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Nom
-                    </label>
-                    <input
-                      type="text"
-                      name="name"
-                      defaultValue={editingItem?.name}
-                      required
-                      className="input-field"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Description
-                    </label>
-                    <textarea
-                      name="description"
-                      defaultValue={editingItem?.description}
-                      rows={3}
-                      className="input-field"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Prix (€)
-                    </label>
-                    <input
-                      type="number"
-                      name="price"
-                      step="0.01"
-                      min="0"
-                      defaultValue={editingItem?.price}
-                      required
-                      className="input-field"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Catégorie
-                    </label>
-                    <select
-                      name="category"
-                      defaultValue={editingItem?.category}
-                      required
-                      className="input-field"
-                    >
-                      {categories.map(category => (
-                        <option key={category.id} value={category.name}>
-                          {category.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Niveau de stock
-                    </label>
-                    <input
-                      type="number"
-                      name="stockLevel"
-                      min="0"
-                      defaultValue={editingItem?.stockLevel || 0}
-                      required
-                      className="input-field"
-                    />
-                  </div>
-                </div>
-                
-                <div className="flex space-x-3 mt-6">
-                  <button
-                    type="submit"
-                    className="flex-1 btn-primary"
-                  >
-                    {editingItem ? 'Modifier' : 'Ajouter'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowAddModal(false)
-                      setEditingItem(null)
-                    }}
-                    className="flex-1 btn-secondary"
-                  >
-                    Annuler
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 } 

@@ -50,9 +50,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, description, price, categoryId, stockLevel, isAvailable = true } = body
+    const { name, description, price, categoryId, restaurantId, stockLevel, isAvailable = true } = body
 
-    if (!name || !price || !categoryId) {
+    if (!name || !price || !categoryId || !restaurantId) {
       return NextResponse.json(
         { error: 'Missing required fields' },
         { status: 400 }
@@ -63,9 +63,10 @@ export async function POST(request: NextRequest) {
       data: {
         name,
         description,
-        price: parseFloat(price),
-        categoryId,
-        stockLevel: parseInt(stockLevel) || 0,
+        price: parseInt(price),
+        categoryId: String(categoryId),
+        restaurantId: String(restaurantId),
+        stockLevel: stockLevel ? parseInt(stockLevel) : 0,
         isAvailable
       },
       include: {

@@ -64,6 +64,19 @@ export async function POST(request: NextRequest) {
       return sum + (item.price * item.quantity)
     }, 0)
 
+    // Get user to get restaurantId
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { restaurantId: true }
+    })
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      )
+    }
+
     // Create order with items
     const order = await prisma.order.create({
       data: {
@@ -71,6 +84,7 @@ export async function POST(request: NextRequest) {
         customerName,
         total,
         userId,
+        restaurantId: user.restaurantId,
         status: 'PENDING',
         orderItems: {
           create: items.map((item: any) => ({

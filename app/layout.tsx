@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import React from 'react'
+import Providers from './components/Providers'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -28,11 +29,7 @@ export const viewport = {
   themeColor: '#0ea5e9',
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr">
       <head>
@@ -47,10 +44,9 @@ export default function RootLayout({
         <meta name="msapplication-tap-highlight" content="no" />
       </head>
       <body className={inter.className}>
-        <div className="min-h-screen bg-gray-50">
+        <Providers>
           {children}
-        </div>
-
+        </Providers>
       </body>
     </html>
   )
