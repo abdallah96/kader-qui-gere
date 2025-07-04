@@ -11,7 +11,7 @@ import {
   EyeIcon,
   EyeSlashIcon
 } from '@heroicons/react/24/outline'
-
+// interface pour les items du menu
 interface MenuItem {
   id: string
   name: string
