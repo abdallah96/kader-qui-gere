@@ -23,11 +23,12 @@ export default function SignInPage() {
         password,
         redirect: false,
       })
-
+      console.log(result)
       if (result?.error) {
         setError('Email ou mot de passe incorrect')
       } else {
         router.push('/')
+        console.log('redirecting to /')
       }
     } catch (error) {
       setError('Une erreur est survenue')
@@ -64,7 +65,7 @@ export default function SignInPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent text-gray-900 bg-white"
                   placeholder="votre@email.com"
                 />
               </div>
@@ -82,7 +83,7 @@ export default function SignInPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="pl-10 w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent text-gray-900 bg-white"
                   placeholder="••••••••"
                 />
               </div>

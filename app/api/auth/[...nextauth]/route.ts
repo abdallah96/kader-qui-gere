@@ -58,20 +58,21 @@ const handler = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.role = (user as any).role
-        token.restaurantId = (user as any).restaurantId
-        token.restaurant = (user as any).restaurant
+        token.id = (user as any).id;
+        token.role = (user as any).role;
+        token.restaurantId = (user as any).restaurantId;
+        token.restaurant = (user as any).restaurant;
       }
-      return token
+      return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        (session.user as any).id = token.id
-        ;(session.user as any).role = token.role
-        ;(session.user as any).restaurantId = token.restaurantId
-        ;(session.user as any).restaurant = token.restaurant
+        (session.user as any).id = token.id;
+        (session.user as any).role = token.role;
+        (session.user as any).restaurantId = token.restaurantId;
+        (session.user as any).restaurant = token.restaurant;
       }
-      return session
+      return session;
     }
   },
   pages: {
