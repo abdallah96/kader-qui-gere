@@ -60,13 +60,7 @@ export default function HomePage() {
       href: "/menu",
       roles: ["ADMIN"]
     },
-    {
-      title: "Analytics",
-      description: "Statistiques et rapports",
-      icon: ChartBarIcon,
-      href: "/analytics",
-      roles: ["ADMIN"]
-    }
+
   ].filter(item => item.roles.includes(userRole))
 
   return (

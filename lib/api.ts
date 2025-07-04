@@ -51,31 +51,7 @@ export interface Order {
   orderItems: OrderItem[]
 }
 
-export interface AnalyticsData {
-  metrics: {
-    totalRevenue: number
-    totalOrders: number
-    totalItems: number
-    averageOrderValue: number
-  }
-  topItems: Array<{
-    name: string
-    quantity: number
-    revenue: number
-  }>
-  categoryBreakdown: Array<{
-    name: string
-    revenue: number
-    quantity: number
-    percentage: number
-  }>
-  salesData: Array<{
-    date: string
-    total: number
-    orders: number
-    items: number
-  }>
-}
+
 
 // Menu Items API
 export async function getMenuItems(params?: {
@@ -191,9 +167,4 @@ export async function updateOrderStatus(id: string, status: string): Promise<Ord
   return response.json()
 }
 
-// Analytics API
-export async function getAnalytics(period: string = 'week'): Promise<AnalyticsData> {
-  const response = await fetch(`${API_BASE}/analytics?period=${period}`)
-  if (!response.ok) throw new Error('Failed to fetch analytics')
-  return response.json()
-} 
+ 
