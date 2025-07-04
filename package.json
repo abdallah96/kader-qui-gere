@@ -1,11 +1,11 @@
 {
-  "name": "kader-qui-gere",
+  "name": "kader-qui-gere-pos",
   "version": "1.0.0",
   "description": "Système de Point de Vente pour Restaurant - PWA",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "prisma generate",
