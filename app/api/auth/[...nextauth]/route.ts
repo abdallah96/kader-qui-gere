@@ -30,7 +30,7 @@ const handler = NextAuth({
             }
           })
 
-          if (!user || !user.isActive) {
+          if (!user) {
             return null
           }
 
@@ -45,8 +45,8 @@ const handler = NextAuth({
             email: user.email,
             name: user.name,
             role: user.role,
-            restaurantId: user.restaurantId,
-            restaurant: user.restaurant
+            // restaurantId: user.restaurantId, // removed
+            // restaurant: user.restaurant // removed
           }
         } catch (error) {
           console.error('Auth error:', error)
@@ -58,25 +58,24 @@ const handler = NextAuth({
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.role = user.role
-        token.restaurantId = user.restaurantId
-        token.restaurant = user.restaurant
+        token.role = (user as any).role
+        // token.restaurantId = (user as any).restaurantId // removed
+        // token.restaurant = (user as any).restaurant // removed
       }
       return token
     },
     async session({ session, token }) {
-      if (token) {
-        session.user.id = token.sub!
-        session.user.role = token.role as string
-        session.user.restaurantId = token.restaurantId as string
-        session.user.restaurant = token.restaurant as any
+      if (session.user) {
+        (session.user as any).id = token.id
+        ;(session.user as any).role = token.role
+        // ;(session.user as any).restaurantId = token.restaurantId // removed
+        // ;(session.user as any).restaurant = token.restaurant // removed
       }
       return session
     }
   },
   pages: {
     signIn: '/auth/signin',
-    signUp: '/auth/signup'
   },
   session: {
     strategy: 'jwt'
