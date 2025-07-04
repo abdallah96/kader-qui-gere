@@ -1,6 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -11,22 +8,21 @@ datasource db {
 }
 
 model Restaurant {
-  id          String   @id @default(cuid())
+  id          String     @id @default(cuid())
   name        String
-  slug        String   @unique
+  slug        String     @unique
   description String?
   address     String?
   phone       String?
   email       String?
   logo        String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  users       User[]
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
   categories  Category[]
   menuItems   MenuItem[]
   orders      Order[]
+  users       User[]
 }
 
 model User {
@@ -39,40 +35,37 @@ model User {
   isActive     Boolean    @default(true)
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
-
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  orders     Order[]
+  orders       Order[]
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }
 
 model Category {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   name         String
   description  String?
   image        String?
   restaurantId String
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-
-  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  items      MenuItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  items        MenuItem[]
 }
 
 model MenuItem {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  price       Int      // Price in CFA (no decimals)
-  image       String?
-  isAvailable Boolean  @default(true)
-  stockLevel  Int      @default(0)
-  categoryId  String
+  id           String      @id @default(cuid())
+  name         String
+  description  String?
+  price        Int
+  image        String?
+  isAvailable  Boolean     @default(true)
+  stockLevel   Int         @default(0)
+  categoryId   String
   restaurantId String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  orderItems OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  category     Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
 }
 
 model Order {
@@ -80,30 +73,24 @@ model Order {
   tableNumber  Int?
   customerName String?
   status       String      @default("PENDING")
-  total        Int         // Total in CFA (no decimals)
+  total        Int
   userId       String
   restaurantId String
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
-
-  user        User         @relation(fields: [userId], references: [id])
-  restaurant  Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  orderItems  OrderItem[]
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user         User        @relation(fields: [userId], references: [id])
+  orderItems   OrderItem[]
 }
 
 model OrderItem {
   id         String   @id @default(cuid())
   quantity   Int
-  price      Int      // Price in CFA (no decimals)
+  price      Int
   notes      String?
   orderId    String
   menuItemId String
   createdAt  DateTime @default(now())
-
-  order    Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  menuItem MenuItem @relation(fields: [menuItemId], references: [id])
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
 }
-
-// Note: PostgreSQL supports enums, but we'll use strings for flexibility
-// UserRole: "WAITER" | "KITCHEN" | "ADMIN"
-// OrderStatus: "PENDING" | "PREPARING" | "READY" | "SERVED" | "CANCELLED" 

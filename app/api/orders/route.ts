@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
             menuItemId: item.menuItemId
           }))
         }
-      },
+      } as any,
       include: {
         user: {
           select: {
