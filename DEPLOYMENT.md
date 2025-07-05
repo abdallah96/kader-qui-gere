@@ -230,7 +230,7 @@ npx prisma migrate deploy
 
 ## 🎉 Félicitations !
 
-Votre app **Kader Qui Gère** est maintenant en production et peut être utilisée par d'autres restaurants !
+Votre app **K-Gère** est maintenant en production et peut être utilisée par d'autres restaurants !
 
 ### Prochaines Étapes
 

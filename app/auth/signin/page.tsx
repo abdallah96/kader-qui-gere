@@ -63,7 +63,7 @@ export default function SignInPage() {
       <div className="max-w-md w-full space-y-8 p-8">
         <div className="text-center">
           <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 bg-clip-text text-transparent mb-2">
-            Kader Qui Gère
+            K-Gère
           </h1>
           <p className="text-amber-700 font-medium">Connexion</p>
         </div>

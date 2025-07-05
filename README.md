@@ -201,7 +201,7 @@ NEXTAUTH_SECRET="your-secret-key"
 NEXTAUTH_URL="https://your-domain.com"
 
 # PWA
-NEXT_PUBLIC_APP_NAME="Kader Qui Gère"
+NEXT_PUBLIC_APP_NAME="K-Gère"
 NEXT_PUBLIC_APP_DESCRIPTION="Système de Point de Vente Restaurant"
 ```
 
@@ -258,4 +258,4 @@ Pour toute question ou problème :
 
 ---
 
-**Kader Qui Gère** - Simplifiez la gestion de votre restaurant ! 🍽️✨ 
+**K-Gère** - Simplifiez la gestion de votre restaurant ! 🍽️✨ 

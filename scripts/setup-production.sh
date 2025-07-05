@@ -1,6 +1,6 @@
 #!/bin/bash
 
-echo "🚀 Configuration de Kader Qui Gère pour la production"
+echo "🚀 Configuration de K-Gère pour la production"
 echo "=================================================="
 
 # Check if .env exists

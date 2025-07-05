@@ -163,7 +163,7 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
         </head>
         <body>
           <div class="header">
-            <div class="restaurant-name">KADER QUI GÈRE</div>
+            <div class="restaurant-name">K-Gère</div>
             <div>Restaurant Africain</div>
             <div>${new Date().toLocaleDateString('fr-FR')} - ${new Date().toLocaleTimeString('fr-FR')}</div>
           </div>
@@ -685,7 +685,7 @@ export default function OrdersContent() {
                             </head>
                             <body>
                               <div class="header">
-                                <div class="restaurant-name">KADER QUI GÈRE</div>
+                                <div class="restaurant-name">K-Gère</div>
                                 <div>Restaurant Africain</div>
                                 <div>${new Date().toLocaleDateString('fr-FR')} - ${new Date().toLocaleTimeString('fr-FR')}</div>
                               </div>
