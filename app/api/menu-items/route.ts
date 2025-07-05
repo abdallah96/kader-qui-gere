@@ -50,7 +50,18 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { name, description, price, categoryId, restaurantId, stockLevel, isAvailable = true } = body
+    const { 
+      name, 
+      description, 
+      price, 
+      categoryId, 
+      restaurantId, 
+      stockLevel, 
+      minStockLevel,
+      maxStockLevel,
+      unit,
+      isAvailable = true 
+    } = body
 
     if (!name || !price || !categoryId || !restaurantId) {
       return NextResponse.json(
@@ -67,6 +78,9 @@ export async function POST(request: NextRequest) {
         categoryId: String(categoryId),
         restaurantId: String(restaurantId),
         stockLevel: stockLevel ? parseInt(stockLevel) : 0,
+        minStockLevel: minStockLevel ? parseInt(minStockLevel) : 10,
+        maxStockLevel: maxStockLevel ? parseInt(maxStockLevel) : 100,
+        unit: unit || 'pièces',
         isAvailable
       },
       include: {
