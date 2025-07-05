@@ -360,11 +360,13 @@ export default function OrdersContent() {
   const [showDetailsModal, setShowDetailsModal] = useState(false)
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
 
   // Use the orders hook
   const { data: orders, loading, error: hookError } = useOrders()
 
   const updateOrderStatus = async (orderId: string, status: Order['status']) => {
+    setUpdatingStatus(orderId)
     try {
       const response = await fetch(`/api/orders/${orderId}`, {
         method: 'PUT',
@@ -379,13 +381,22 @@ export default function OrdersContent() {
         throw new Error(errorData.error || 'Erreur lors de la mise à jour du statut')
       }
 
-      // Refresh the data by forcing a re-fetch
-      window.location.reload()
+      // Optimistically update the order in the list
+      if (orders) {
+        const updatedOrders = orders.map((order: any) => 
+          order.id === orderId ? { ...order, status } : order
+        )
+        // Force a re-render by updating the cache
+        router.refresh()
+      }
+      
       setShowDetailsModal(false)
       setError(null)
     } catch (error) {
       console.error('Erreur:', error)
       setError(error instanceof Error ? error.message : 'Erreur lors de la mise à jour du statut')
+    } finally {
+      setUpdatingStatus(null)
     }
   }
 
@@ -559,10 +570,18 @@ export default function OrdersContent() {
                         Créé le {new Date(order.createdAt || new Date()).toLocaleString('fr-FR')}
                       </p>
                     </div>
-                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status)}`}>
-                      {getStatusIcon(order.status)}
-                      <span className="ml-1">{getStatusText(order.status)}</span>
-                    </span>
+                    <select
+                      value={order.status}
+                      onChange={(e) => updateOrderStatus(order.id, e.target.value as Order['status'])}
+                      disabled={updatingStatus === order.id}
+                      className={`text-xs font-medium px-2 py-1 rounded-full border-0 focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 ${getStatusColor(order.status)} ${updatingStatus === order.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                    >
+                      <option value="PENDING">En attente</option>
+                      <option value="PREPARING">En préparation</option>
+                      <option value="READY">Prêt</option>
+                      <option value="COMPLETED">Terminé</option>
+                      <option value="CANCELLED">Annulé</option>
+                    </select>
                   </div>
 
                   <div className="space-y-3 mb-4">
