@@ -11,7 +11,8 @@ import {
   MagnifyingGlassIcon,
   FunnelIcon,
   ArrowPathIcon,
-  ExclamationTriangleIcon
+  ExclamationTriangleIcon,
+  PrinterIcon
 } from '@heroicons/react/24/outline'
 import { Dialog, Transition } from '@headlessui/react'
 import { Fragment } from 'react'
@@ -88,6 +89,127 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
   }
 
   if (!order) return null
+
+  const printTicket = () => {
+    const printWindow = window.open('', '_blank')
+    if (!printWindow) return
+
+    const printContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Ticket - Commande #${order.orderNumber}</title>
+          <style>
+            body {
+              font-family: 'Courier New', monospace;
+              font-size: 12px;
+              line-height: 1.4;
+              margin: 0;
+              padding: 20px;
+              max-width: 300px;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 2px dashed #000;
+              padding-bottom: 10px;
+              margin-bottom: 15px;
+            }
+            .restaurant-name {
+              font-size: 18px;
+              font-weight: bold;
+              margin-bottom: 5px;
+            }
+            .order-info {
+              margin-bottom: 15px;
+            }
+            .order-number {
+              font-size: 14px;
+              font-weight: bold;
+            }
+            .items {
+              margin-bottom: 15px;
+            }
+            .item {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 5px;
+            }
+            .item-name {
+              flex: 1;
+            }
+            .item-quantity {
+              margin: 0 10px;
+            }
+            .item-price {
+              text-align: right;
+            }
+            .total {
+              border-top: 1px solid #000;
+              padding-top: 10px;
+              font-weight: bold;
+              text-align: right;
+            }
+            .footer {
+              text-align: center;
+              margin-top: 20px;
+              border-top: 2px dashed #000;
+              padding-top: 10px;
+              font-size: 10px;
+            }
+            @media print {
+              body { margin: 0; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <div class="restaurant-name">KADER QUI GÈRE</div>
+            <div>Restaurant Africain</div>
+            <div>${new Date().toLocaleDateString('fr-FR')} - ${new Date().toLocaleTimeString('fr-FR')}</div>
+          </div>
+          
+          <div class="order-info">
+            <div class="order-number">Commande #${order.orderNumber}</div>
+            ${order.tableNumber ? `<div>Table #${order.tableNumber}</div>` : ''}
+            ${order.customerName ? `<div>Client: ${order.customerName}</div>` : ''}
+            <div>Statut: ${getStatusText(order.status)}</div>
+          </div>
+          
+          <div class="items">
+            ${order.items.map(item => `
+              <div class="item">
+                <span class="item-name">${item.name}</span>
+                <span class="item-quantity">${item.quantity}x</span>
+                <span class="item-price">${(item.price || 0).toLocaleString('fr-FR')} CFA</span>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="total">
+            Total: ${order.total.toLocaleString('fr-FR')} CFA
+          </div>
+          
+          ${order.notes ? `
+            <div style="margin-top: 15px; padding: 10px; border: 1px solid #000;">
+              <strong>Notes:</strong><br>
+              ${order.notes}
+            </div>
+          ` : ''}
+          
+          <div class="footer">
+            Merci pour votre commande!<br>
+            Bon appétit!
+          </div>
+        </body>
+      </html>
+    `
+
+    printWindow.document.write(printContent)
+    printWindow.document.close()
+    printWindow.focus()
+    printWindow.print()
+    printWindow.close()
+  }
 
   const nextStatus = getNextStatus(order.status)
   const previousStatus = getPreviousStatus(order.status)
@@ -195,6 +317,13 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
                       Créé le {new Date(order.createdAt).toLocaleString('fr-FR')}
                     </div>
                     <div className="flex space-x-2">
+                      <button
+                        onClick={printTicket}
+                        className="btn-secondary text-sm flex items-center space-x-1"
+                      >
+                        <PrinterIcon className="h-4 w-4" />
+                        <span>Imprimer</span>
+                      </button>
                       {previousStatus && (
                         <button
                           onClick={() => onStatusUpdate(order.id, previousStatus)}
@@ -480,6 +609,133 @@ export default function OrdersContent() {
                     >
                       <EyeIcon className="h-4 w-4" />
                       <span>Détails</span>
+                    </button>
+                    <button
+                      onClick={() => {
+                        // Quick print function
+                        const printWindow = window.open('', '_blank')
+                        if (!printWindow) return
+
+                        const printContent = `
+                          <!DOCTYPE html>
+                          <html>
+                            <head>
+                              <title>Ticket - Commande #${order.orderNumber}</title>
+                              <style>
+                                body {
+                                  font-family: 'Courier New', monospace;
+                                  font-size: 12px;
+                                  line-height: 1.4;
+                                  margin: 0;
+                                  padding: 20px;
+                                  max-width: 300px;
+                                }
+                                .header {
+                                  text-align: center;
+                                  border-bottom: 2px dashed #000;
+                                  padding-bottom: 10px;
+                                  margin-bottom: 15px;
+                                }
+                                .restaurant-name {
+                                  font-size: 18px;
+                                  font-weight: bold;
+                                  margin-bottom: 5px;
+                                }
+                                .order-info {
+                                  margin-bottom: 15px;
+                                }
+                                .order-number {
+                                  font-size: 14px;
+                                  font-weight: bold;
+                                }
+                                .items {
+                                  margin-bottom: 15px;
+                                }
+                                .item {
+                                  display: flex;
+                                  justify-content: space-between;
+                                  margin-bottom: 5px;
+                                }
+                                .item-name {
+                                  flex: 1;
+                                }
+                                .item-quantity {
+                                  margin: 0 10px;
+                                }
+                                .item-price {
+                                  text-align: right;
+                                }
+                                .total {
+                                  border-top: 1px solid #000;
+                                  padding-top: 10px;
+                                  font-weight: bold;
+                                  text-align: right;
+                                }
+                                .footer {
+                                  text-align: center;
+                                  margin-top: 20px;
+                                  border-top: 2px dashed #000;
+                                  padding-top: 10px;
+                                  font-size: 10px;
+                                }
+                                @media print {
+                                  body { margin: 0; }
+                                }
+                              </style>
+                            </head>
+                            <body>
+                              <div class="header">
+                                <div class="restaurant-name">KADER QUI GÈRE</div>
+                                <div>Restaurant Africain</div>
+                                <div>${new Date().toLocaleDateString('fr-FR')} - ${new Date().toLocaleTimeString('fr-FR')}</div>
+                              </div>
+                              
+                              <div class="order-info">
+                                <div class="order-number">Commande #${order.orderNumber}</div>
+                                ${order.tableNumber ? `<div>Table #${order.tableNumber}</div>` : ''}
+                                ${order.customerName ? `<div>Client: ${order.customerName}</div>` : ''}
+                                <div>Statut: ${getStatusText(order.status)}</div>
+                              </div>
+                              
+                              <div class="items">
+                                ${order.items.map((item: any) => `
+                                  <div class="item">
+                                    <span class="item-name">${item.name}</span>
+                                    <span class="item-quantity">${item.quantity}x</span>
+                                    <span class="item-price">${(item.price || 0).toLocaleString('fr-FR')} CFA</span>
+                                  </div>
+                                `).join('')}
+                              </div>
+                              
+                              <div class="total">
+                                Total: ${order.total.toLocaleString('fr-FR')} CFA
+                              </div>
+                              
+                              ${order.notes ? `
+                                <div style="margin-top: 15px; padding: 10px; border: 1px solid #000;">
+                                  <strong>Notes:</strong><br>
+                                  ${order.notes}
+                                </div>
+                              ` : ''}
+                              
+                              <div class="footer">
+                                Merci pour votre commande!<br>
+                                Bon appétit!
+                              </div>
+                            </body>
+                          </html>
+                        `
+
+                        printWindow.document.write(printContent)
+                        printWindow.document.close()
+                        printWindow.focus()
+                        printWindow.print()
+                        printWindow.close()
+                      }}
+                      className="btn-secondary text-sm py-2 flex items-center justify-center space-x-1"
+                    >
+                      <PrinterIcon className="h-4 w-4" />
+                      <span>Imprimer</span>
                     </button>
                   </div>
                 </CardContent>
