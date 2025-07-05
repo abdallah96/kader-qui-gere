@@ -13,10 +13,13 @@ export const authOptions = {
       },
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) {
+          console.log('Auth: Missing credentials')
           return null
         }
 
         try {
+          console.log('Auth: Attempting to find user with email:', credentials.email)
+          
           const user = await prisma.user.findUnique({
             where: { email: credentials.email },
             include: {
@@ -31,15 +34,19 @@ export const authOptions = {
           })
 
           if (!user) {
+            console.log('Auth: User not found')
             return null
           }
 
+          console.log('Auth: User found, checking password')
           const isPasswordValid = await bcrypt.compare(credentials.password, user.password)
 
           if (!isPasswordValid) {
+            console.log('Auth: Invalid password')
             return null
           }
 
+          console.log('Auth: Login successful for user:', user.email)
           return {
             id: user.id,
             email: user.email,
