@@ -37,7 +37,7 @@ export default function MenuContent() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
 
   // Use the optimized hook - this will automatically cache and deduplicate requests
-  const categories = useCategories()
+  const { data: categories = [], loading: categoriesLoading, error: categoriesError } = useCategories()
 
   // Mock data for demonstration - in real app this would come from an API
   const mockMenuItems: MenuItem[] = [

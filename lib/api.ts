@@ -1,6 +1,8 @@
 // API utility functions for making requests to our backend
 
-import { cache, use } from 'react'
+'use client'
+
+import { useState, useEffect } from 'react'
 
 const API_BASE = '/api'
 
@@ -53,10 +55,8 @@ export interface Order {
   orderItems: OrderItem[]
 }
 
-
-
-// Cache all fetch requests automatically
-const cachedFetch = cache(async (url: string, options?: RequestInit) => {
+// Simple fetch function
+const simpleFetch = async (url: string, options?: RequestInit) => {
   const response = await fetch(url, {
     ...options,
     headers: {
@@ -70,39 +70,126 @@ const cachedFetch = cache(async (url: string, options?: RequestInit) => {
   }
   
   return response.json()
-})
+}
 
-// Custom hooks that use the `use` hook for automatic caching and deduplication
+// Custom hooks using traditional useEffect and useState
 export function useMenuItems(params?: {
   category?: string
   search?: string
   available?: boolean
 }) {
-  const searchParams = new URLSearchParams()
-  if (params?.category) searchParams.set('category', params.category)
-  if (params?.search) searchParams.set('search', params.search)
-  if (params?.available) searchParams.set('available', 'true')
+  const [data, setData] = useState<MenuItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  return use(cachedFetch(`${API_BASE}/menu-items?${searchParams}`))
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const searchParams = new URLSearchParams()
+        if (params?.category) searchParams.set('category', params.category)
+        if (params?.search) searchParams.set('search', params.search)
+        if (params?.available) searchParams.set('available', 'true')
+
+        const result = await simpleFetch(`${API_BASE}/menu-items?${searchParams}`)
+        setData(result)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [params?.category, params?.search, params?.available])
+
+  return { data, loading, error }
 }
 
 export function useCategories() {
-  return use(cachedFetch(`${API_BASE}/categories`))
+  const [data, setData] = useState<Category[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const result = await simpleFetch(`${API_BASE}/categories`)
+        setData(result)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [])
+
+  return { data, loading, error }
 }
 
 export function useOrders(params?: {
   status?: string
   userId?: string
 }) {
-  const searchParams = new URLSearchParams()
-  if (params?.status) searchParams.set('status', params.status)
-  if (params?.userId) searchParams.set('userId', params.userId)
+  const [data, setData] = useState<Order[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-  return use(cachedFetch(`${API_BASE}/orders?${searchParams}`))
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const searchParams = new URLSearchParams()
+        if (params?.status) searchParams.set('status', params.status)
+        if (params?.userId) searchParams.set('userId', params.userId)
+
+        const result = await simpleFetch(`${API_BASE}/orders?${searchParams}`)
+        setData(result)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [params?.status, params?.userId])
+
+  return { data, loading, error }
 }
 
 export function useAnalytics(timeRange: string = '7d') {
-  return use(cachedFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`))
+  const [data, setData] = useState<any>({ 
+    summary: { totalRevenue: 0, totalOrders: 0, averageOrderValue: 0, period: { start: '', end: '' } },
+    topSellingItems: [],
+    categorySales: [],
+    stockAlerts: { lowStockItems: [] },
+    recentStockMovements: [],
+    chartData: []
+  })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true)
+        const result = await simpleFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`)
+        setData(result)
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [timeRange])
+
+  return data
 }
 
 // Legacy functions for non-Suspense components
@@ -116,11 +203,11 @@ export async function getMenuItems(params?: {
   if (params?.search) searchParams.set('search', params.search)
   if (params?.available) searchParams.set('available', 'true')
 
-  return cachedFetch(`${API_BASE}/menu-items?${searchParams}`)
+  return simpleFetch(`${API_BASE}/menu-items?${searchParams}`)
 }
 
 export async function getCategories() {
-  return cachedFetch(`${API_BASE}/categories`)
+  return simpleFetch(`${API_BASE}/categories`)
 }
 
 export async function getOrders(params?: {
@@ -131,11 +218,11 @@ export async function getOrders(params?: {
   if (params?.status) searchParams.set('status', params.status)
   if (params?.userId) searchParams.set('userId', params.userId)
 
-  return cachedFetch(`${API_BASE}/orders?${searchParams}`)
+  return simpleFetch(`${API_BASE}/orders?${searchParams}`)
 }
 
 export async function getAnalytics(timeRange: string = '7d') {
-  return cachedFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`)
+  return simpleFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`)
 }
 
  
