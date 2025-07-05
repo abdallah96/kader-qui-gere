@@ -232,8 +232,8 @@ export default function OrdersContent() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  // Use the optimized hook - this will automatically cache and deduplicate requests
-  const orders = useOrders()
+  // Use the orders hook
+  const { data: orders, loading, error: hookError } = useOrders()
 
   const updateOrderStatus = async (orderId: string, status: Order['status']) => {
     try {
@@ -291,7 +291,7 @@ export default function OrdersContent() {
     }
   }
 
-  const filteredOrders = orders.filter((order: Order) => {
+  const filteredOrders = (orders || []).filter((order: any) => {
     const matchesStatus = selectedStatus === 'ALL' || order.status === selectedStatus
     const matchesSearch = (order.orderNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (order.customerName && order.customerName.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -367,19 +367,31 @@ export default function OrdersContent() {
         </Card>
 
         {/* Error Message */}
-        {error && (
+        {(error || hookError) && (
           <div className="alert alert-error mb-6">
             <div className="flex">
               <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
               <div className="ml-3">
-                <p className="text-sm">{error}</p>
+                <p className="text-sm">{error || hookError}</p>
               </div>
             </div>
           </div>
         )}
 
+        {/* Loading State */}
+        {loading && (
+          <Card>
+            <CardContent className="p-8">
+              <div className="text-center">
+                <ArrowPathIcon className="h-8 w-8 text-gray-400 mx-auto animate-spin" />
+                <p className="mt-2 text-gray-600 dark:text-gray-400">Chargement des commandes...</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Orders */}
-        {filteredOrders.length === 0 ? (
+        {!loading && filteredOrders.length === 0 ? (
           <Card>
             <CardContent className="p-8">
               <div className="text-center">
@@ -402,9 +414,9 @@ export default function OrdersContent() {
               </div>
             </CardContent>
           </Card>
-        ) : (
+        ) : !loading && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredOrders.map((order: Order) => (
+            {filteredOrders.map((order: any) => (
               <Card key={order.id} className="hover-lift">
                 <CardContent className="p-6">
                   <div className="flex justify-between items-start mb-4">

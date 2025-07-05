@@ -59,7 +59,7 @@ export default function AnalyticsContent() {
   const [timeRange, setTimeRange] = useState('7d')
   const [error, setError] = useState<string | null>(null)
 
-  // Use the optimized hook - this will automatically cache and deduplicate requests
+  // Use the analytics hook
   const analyticsData = useAnalytics(timeRange)
 
   const formatCurrency = (amount: number) => {
