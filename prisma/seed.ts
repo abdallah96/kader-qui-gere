@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import bcrypt from 'bcryptjs'
 
 const prisma = new PrismaClient()
 
@@ -162,7 +163,9 @@ async function main() {
 
   console.log('✅ Menu items created')
 
-  // Create users
+  // Create users with hashed passwords
+  const hashedPassword = await bcrypt.hash('password123', 12)
+  
   const users = await Promise.all([
     prisma.user.upsert({
       where: { email: 'waiter@restaurant.com' },
@@ -171,7 +174,7 @@ async function main() {
         email: 'waiter@restaurant.com',
         name: 'Serveur',
         role: 'WAITER',
-        password: 'password123', // In production, use hashed passwords
+        password: hashedPassword,
         restaurantId: restaurant.id
       }
     }),
@@ -182,7 +185,7 @@ async function main() {
         email: 'kitchen@restaurant.com',
         name: 'Cuisine',
         role: 'KITCHEN',
-        password: 'password123',
+        password: hashedPassword,
         restaurantId: restaurant.id
       }
     }),
@@ -193,7 +196,7 @@ async function main() {
         email: 'admin@restaurant.com',
         name: 'Administrateur',
         role: 'ADMIN',
-        password: 'password123',
+        password: hashedPassword,
         restaurantId: restaurant.id
       }
     })

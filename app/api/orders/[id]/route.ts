@@ -1,13 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth-helpers'
 
 export async function GET(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await requireAuth()
     const order = await prisma.order.findUnique({
-      where: { id: params.id },
+      where: { 
+        id: params.id,
+        restaurantId: user.restaurantId // Only allow access to orders from the user's restaurant
+      },
       include: {
         user: {
           select: {
@@ -45,8 +50,31 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
+    const user = await requireAuth()
     const body = await request.json()
     const { status } = body
+
+    if (!status) {
+      return NextResponse.json(
+        { error: 'Status is required' },
+        { status: 400 }
+      )
+    }
+
+    // First verify the order exists and belongs to the user's restaurant
+    const existingOrder = await prisma.order.findUnique({
+      where: {
+        id: params.id,
+        restaurantId: user.restaurantId
+      }
+    })
+
+    if (!existingOrder) {
+      return NextResponse.json(
+        { error: 'Order not found' },
+        { status: 404 }
+      )
+    }
 
     const order = await prisma.order.update({
       where: { id: params.id },

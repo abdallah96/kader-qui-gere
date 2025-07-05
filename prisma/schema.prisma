@@ -3,8 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 model Restaurant {
@@ -120,7 +120,7 @@ model StockMovement {
 model DailyReport {
   id            String   @id @default(cuid())
   restaurantId  String
-  date          DateTime @db.Date
+  date          DateTime
   totalRevenue  Int      @default(0)
   totalOrders   Int      @default(0)
   averageOrderValue Int  @default(0)

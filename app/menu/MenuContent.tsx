@@ -12,21 +12,14 @@ import {
   StarIcon
 } from '@heroicons/react/24/outline'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { useCategories } from '@/lib/api'
+import { useCategories, useMenuItems } from '@/lib/api'
+import { Dialog, Transition } from '@headlessui/react'
+import { Fragment } from 'react'
 
-interface MenuItem {
-  id: string
-  name: string
-  description: string
-  price: number
-  category: {
-    id: string
-    name: string
-  }
-  image?: string
-  isAvailable: boolean
-  isPopular?: boolean
-}
+// Use the MenuItem type from the API
+import type { MenuItem as APIMenuItem } from '@/lib/api'
+
+type MenuItem = APIMenuItem
 
 export default function MenuContent() {
   const router = useRouter()
@@ -35,87 +28,55 @@ export default function MenuContent() {
   const [sortBy, setSortBy] = useState('name')
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid')
+  const [deleteLoading, setDeleteLoading] = useState(false)
+  const [showDeleteModal, setShowDeleteModal] = useState(false)
+  const [itemToDelete, setItemToDelete] = useState<MenuItem | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  // Use the optimized hook - this will automatically cache and deduplicate requests
+  // Use the API hooks to get real data
   const { data: categories = [], loading: categoriesLoading, error: categoriesError } = useCategories()
+  const { data: menuItems = [], loading: menuItemsLoading, error: menuItemsError } = useMenuItems()
 
-  // Mock data for demonstration - in real app this would come from an API
-  const mockMenuItems: MenuItem[] = [
-    {
-      id: '1',
-      name: 'Poulet Yassa',
-      description: 'Poulet mariné avec oignons et citron, servi avec du riz blanc',
-      price: 2500,
-      category: { id: '1', name: 'Plats principaux' },
-      isAvailable: true,
-      isPopular: true
-    },
-    {
-      id: '2',
-      name: 'Thiéboudienne',
-      description: 'Riz au poisson avec légumes, plat national du Sénégal',
-      price: 2000,
-      category: { id: '1', name: 'Plats principaux' },
-      isAvailable: true,
-      isPopular: true
-    },
-    {
-      id: '3',
-      name: 'Mafé',
-      description: 'Ragoût de viande à la sauce arachide, accompagné de riz',
-      price: 2200,
-      category: { id: '1', name: 'Plats principaux' },
-      isAvailable: true
-    },
-    {
-      id: '4',
-      name: 'Attieke',
-      description: 'Semoule de manioc fermentée, accompagnement traditionnel',
-      price: 800,
-      category: { id: '2', name: 'Accompagnements' },
-      isAvailable: true
-    },
-    {
-      id: '5',
-      name: 'Bissap',
-      description: 'Jus d\'hibiscus traditionnel, rafraîchissant et naturel',
-      price: 500,
-      category: { id: '3', name: 'Boissons' },
-      isAvailable: true
-    },
-    {
-      id: '6',
-      name: 'Dibi',
-      description: 'Viande grillée à la sénégalaise, marinée aux épices',
-      price: 3000,
-      category: { id: '1', name: 'Plats principaux' },
-      isAvailable: true
-    },
-    {
-      id: '7',
-      name: 'Yassa Poisson',
-      description: 'Poisson mariné avec oignons et citron, grillé à la perfection',
-      price: 2800,
-      category: { id: '1', name: 'Plats principaux' },
-      isAvailable: true
-    },
-    {
-      id: '8',
-      name: 'Alloco',
-      description: 'Bananes plantains frites, croustillantes et dorées',
-      price: 600,
-      category: { id: '2', name: 'Accompagnements' },
-      isAvailable: true
+  const handleDeleteClick = (item: MenuItem) => {
+    setItemToDelete(item)
+    setShowDeleteModal(true)
+  }
+
+  const handleDelete = async () => {
+    if (!itemToDelete) return
+
+    setDeleteLoading(true)
+    setError(null)
+    
+    try {
+      const response = await fetch(`/api/menu-items/${itemToDelete.id}`, {
+        method: 'DELETE',
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Erreur lors de la suppression')
+      }
+
+      // Refresh the page to show updated data
+      window.location.reload()
+    } catch (error) {
+      console.error('Erreur:', error)
+      setError(error instanceof Error ? error.message : 'Erreur lors de la suppression de l\'article')
+    } finally {
+      setDeleteLoading(false)
+      setShowDeleteModal(false)
+      setItemToDelete(null)
     }
-  ]
+  }
 
   const formatCurrency = (amount: number) => {
     return (amount || 0).toLocaleString('fr-FR') + ' CFA'
   }
 
-  const filteredItems = mockMenuItems.filter(item => {
+  const filteredItems = menuItems.filter((item: MenuItem) => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.description.toLowerCase().includes(searchTerm.toLowerCase())
+                         (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesCategory = selectedCategory === 'all' || item.category.id === selectedCategory
     
     return matchesSearch && matchesCategory
@@ -149,7 +110,8 @@ export default function MenuContent() {
     }
   })
 
-  const popularItems = mockMenuItems.filter(item => item.isPopular)
+  // Get items with low stock as "popular" for now - you can implement a proper popular system later
+  const popularItems = menuItems.filter((item: MenuItem) => item.stockLevel > 0).slice(0, 3)
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -301,7 +263,7 @@ export default function MenuContent() {
                         {item.description}
                       </p>
                     </div>
-                    {item.isPopular && (
+                    {item.stockLevel > 0 && (
                       <StarIcon className="h-5 w-5 text-yellow-500 flex-shrink-0 ml-2" />
                     )}
                   </div>
@@ -327,9 +289,7 @@ export default function MenuContent() {
                           <PencilIcon className="h-4 w-4" />
                         </button>
                         <button
-                          onClick={() => {
-                            // Handle delete
-                          }}
+                          onClick={() => handleDeleteClick(item)}
                           className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
                         >
                           <TrashIcon className="h-4 w-4" />
@@ -379,7 +339,7 @@ export default function MenuContent() {
                             <div>
                               <div className="text-sm font-medium text-gray-900 dark:text-gray-100 flex items-center">
                                 {item.name}
-                                {item.isPopular && (
+                                {item.stockLevel > 0 && (
                                   <StarIcon className="h-4 w-4 text-yellow-500 ml-2" />
                                 )}
                               </div>
@@ -421,9 +381,7 @@ export default function MenuContent() {
                               <PencilIcon className="h-4 w-4" />
                             </button>
                             <button
-                              onClick={() => {
-                                // Handle delete
-                              }}
+                              onClick={() => handleDeleteClick(item)}
                               className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
                             >
                               <TrashIcon className="h-4 w-4" />
@@ -449,6 +407,77 @@ export default function MenuContent() {
           </Card>
         )}
       </div>
+
+      {/* Error Message */}
+      {error && (
+        <div className="fixed bottom-4 right-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 max-w-sm">
+          <p className="text-sm text-red-800 dark:text-red-200">{error}</p>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      <Transition appear show={showDeleteModal} as={Fragment}>
+        <Dialog as="div" className="relative z-50" onClose={() => setShowDeleteModal(false)}>
+          <Transition.Child
+            as={Fragment}
+            enter="ease-out duration-300"
+            enterFrom="opacity-0"
+            enterTo="opacity-100"
+            leave="ease-in duration-200"
+            leaveFrom="opacity-100"
+            leaveTo="opacity-0"
+          >
+            <div className="fixed inset-0 bg-black bg-opacity-25" />
+          </Transition.Child>
+
+          <div className="fixed inset-0 overflow-y-auto">
+            <div className="flex min-h-full items-center justify-center p-4 text-center">
+              <Transition.Child
+                as={Fragment}
+                enter="ease-out duration-300"
+                enterFrom="opacity-0 scale-95"
+                enterTo="opacity-100 scale-100"
+                leave="ease-in duration-200"
+                leaveFrom="opacity-100 scale-100"
+                leaveTo="opacity-0 scale-95"
+              >
+                <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-2xl bg-white dark:bg-gray-900 p-6 text-left align-middle shadow-xl transition-all">
+                  <Dialog.Title
+                    as="h3"
+                    className="text-lg font-medium leading-6 text-gray-900 dark:text-gray-100"
+                  >
+                    Confirmer la suppression
+                  </Dialog.Title>
+                  <div className="mt-2">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
+                      Êtes-vous sûr de vouloir supprimer "{itemToDelete?.name}" ? Cette action est irréversible.
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex space-x-2">
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setShowDeleteModal(false)}
+                      disabled={deleteLoading}
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-danger"
+                      onClick={handleDelete}
+                      disabled={deleteLoading}
+                    >
+                      {deleteLoading ? 'Suppression...' : 'Supprimer'}
+                    </button>
+                  </div>
+                </Dialog.Panel>
+              </Transition.Child>
+            </div>
+          </div>
+        </Dialog>
+      </Transition>
     </div>
   )
 } 
