@@ -139,6 +139,11 @@ export default function NewOrderPage() {
       return
     }
 
+    if (!session?.user) {
+      setError('Vous devez être connecté pour créer une commande')
+      return
+    }
+
     setLoading(true)
     setError(null)
 
@@ -152,17 +157,18 @@ export default function NewOrderPage() {
           items: orderItems.map(item => ({
             menuItemId: item.id,
             quantity: item.quantity,
-            price: item.price
+            price: item.price,
+            notes: notes || undefined
           })),
           tableNumber: tableNumber ? parseInt(tableNumber) : undefined,
           customerName: customerName || undefined,
-          notes: notes || undefined,
           total: getTotal()
         }),
       })
 
       if (!response.ok) {
-        throw new Error('Erreur lors de la création de la commande')
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Erreur lors de la création de la commande')
       }
 
       setSuccess(true)
@@ -171,7 +177,7 @@ export default function NewOrderPage() {
       }, 2000)
     } catch (error) {
       console.error('Erreur:', error)
-      setError('Erreur lors de la création de la commande')
+      setError(error instanceof Error ? error.message : 'Erreur lors de la création de la commande')
     } finally {
       setLoading(false)
     }

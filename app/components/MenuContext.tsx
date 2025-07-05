@@ -110,6 +110,10 @@ export function MenuProvider({ children }: { children: ReactNode }) {
 
   const addMenuItem = async (itemData: any) => {
     try {
+      if (!session?.user?.restaurantId) {
+        throw new Error('Restaurant ID not found in session')
+      }
+
       const response = await fetch('/api/menu-items', {
         method: 'POST',
         headers: {
@@ -117,7 +121,7 @@ export function MenuProvider({ children }: { children: ReactNode }) {
         },
         body: JSON.stringify({
           ...itemData,
-          restaurantId: '1' // TODO: Get from session or context
+          restaurantId: session.user.restaurantId
         }),
       })
       

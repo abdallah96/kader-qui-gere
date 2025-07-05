@@ -246,15 +246,17 @@ export default function OrdersContent() {
       })
 
       if (!response.ok) {
-        throw new Error('Erreur lors de la mise à jour du statut')
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Erreur lors de la mise à jour du statut')
       }
 
-      // Refresh the page to get updated data
+      // Refresh the data by forcing a re-fetch
       window.location.reload()
       setShowDetailsModal(false)
+      setError(null)
     } catch (error) {
       console.error('Erreur:', error)
-      setError('Erreur lors de la mise à jour du statut')
+      setError(error instanceof Error ? error.message : 'Erreur lors de la mise à jour du statut')
     }
   }
 
