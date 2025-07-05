@@ -7,6 +7,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// For local development, you can override with SQLite by setting DATABASE_URL to:
+// file:./dev.db
+// And changing provider to "sqlite" temporarily
+
 model Restaurant {
   id          String     @id @default(cuid())
   name        String

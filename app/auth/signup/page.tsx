@@ -3,13 +3,15 @@
 import React, { useState, useEffect } from 'react'
 import { signIn, useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { UserIcon, LockClosedIcon, EnvelopeIcon } from '@heroicons/react/24/outline'
+import { UserIcon, LockClosedIcon, EnvelopeIcon, BuildingOfficeIcon } from '@heroicons/react/24/outline'
 
 export default function SignUpPage() {
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
+    restaurantName: '',
+    restaurantSlug: '',
+    adminName: '',
+    adminEmail: '',
+    adminPassword: '',
     confirmPassword: ''
   })
   const [isLoading, setIsLoading] = useState(false)
@@ -28,7 +30,7 @@ export default function SignUpPage() {
     setIsLoading(true)
     setError('')
 
-    if (formData.password !== formData.confirmPassword) {
+    if (formData.adminPassword !== formData.confirmPassword) {
       setError('Les mots de passe ne correspondent pas')
       setIsLoading(false)
       return
@@ -41,9 +43,11 @@ export default function SignUpPage() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
+          restaurantName: formData.restaurantName,
+          restaurantSlug: formData.restaurantSlug,
+          adminName: formData.adminName,
+          adminEmail: formData.adminEmail,
+          adminPassword: formData.adminPassword,
         }),
       })
 
@@ -54,13 +58,13 @@ export default function SignUpPage() {
 
       // Auto sign in after successful signup
       const result = await signIn('credentials', {
-        email: formData.email,
-        password: formData.password,
+        email: formData.adminEmail,
+        password: formData.adminPassword,
         redirect: false,
       })
 
       if (result?.error) {
-        setError('Compte créé mais erreur de connexion')
+        setError('Restaurant créé mais erreur de connexion')
       } else {
         router.push('/')
       }
@@ -93,7 +97,7 @@ export default function SignUpPage() {
           <h1 className="text-4xl font-bold bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 bg-clip-text text-transparent mb-2">
             Kader Qui Gère
           </h1>
-          <p className="text-amber-700 font-medium">Créer un compte</p>
+          <p className="text-amber-700 font-medium">Créer votre restaurant</p>
         </div>
         
         <div className="bg-white rounded-xl shadow-2xl p-8 border-2 border-amber-100">
@@ -105,16 +109,53 @@ export default function SignUpPage() {
             )}
             
             <div>
-              <label htmlFor="name" className="block text-sm font-medium text-amber-800 mb-2">
-                Nom complet
+              <label htmlFor="restaurantName" className="block text-sm font-medium text-amber-800 mb-2">
+                Nom du restaurant
+              </label>
+              <div className="relative">
+                <BuildingOfficeIcon className="h-5 w-5 text-amber-400 absolute left-3 top-3" />
+                <input
+                  id="restaurantName"
+                  type="text"
+                  value={formData.restaurantName}
+                  onChange={(e) => setFormData({...formData, restaurantName: e.target.value})}
+                  required
+                  className="pl-10 w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white transition-all duration-200"
+                  placeholder="Nom de votre restaurant"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="restaurantSlug" className="block text-sm font-medium text-amber-800 mb-2">
+                Identifiant unique
+              </label>
+              <div className="relative">
+                <BuildingOfficeIcon className="h-5 w-5 text-amber-400 absolute left-3 top-3" />
+                <input
+                  id="restaurantSlug"
+                  type="text"
+                  value={formData.restaurantSlug}
+                  onChange={(e) => setFormData({...formData, restaurantSlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')})}
+                  required
+                  className="pl-10 w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white transition-all duration-200"
+                  placeholder="mon-restaurant"
+                />
+              </div>
+              <p className="text-xs text-amber-600 mt-1">Lettres, chiffres et tirets uniquement</p>
+            </div>
+            
+            <div>
+              <label htmlFor="adminName" className="block text-sm font-medium text-amber-800 mb-2">
+                Nom de l'administrateur
               </label>
               <div className="relative">
                 <UserIcon className="h-5 w-5 text-amber-400 absolute left-3 top-3" />
                 <input
-                  id="name"
+                  id="adminName"
                   type="text"
-                  value={formData.name}
-                  onChange={(e) => setFormData({...formData, name: e.target.value})}
+                  value={formData.adminName}
+                  onChange={(e) => setFormData({...formData, adminName: e.target.value})}
                   required
                   className="pl-10 w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white transition-all duration-200"
                   placeholder="Votre nom complet"
@@ -123,34 +164,34 @@ export default function SignUpPage() {
             </div>
             
             <div>
-              <label htmlFor="email" className="block text-sm font-medium text-amber-800 mb-2">
-                Email
+              <label htmlFor="adminEmail" className="block text-sm font-medium text-amber-800 mb-2">
+                Email de l'administrateur
               </label>
               <div className="relative">
                 <EnvelopeIcon className="h-5 w-5 text-amber-400 absolute left-3 top-3" />
                 <input
-                  id="email"
+                  id="adminEmail"
                   type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({...formData, email: e.target.value})}
+                  value={formData.adminEmail}
+                  onChange={(e) => setFormData({...formData, adminEmail: e.target.value})}
                   required
                   className="pl-10 w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white transition-all duration-200"
-                  placeholder="votre@email.com"
+                  placeholder="admin@restaurant.com"
                 />
               </div>
             </div>
             
             <div>
-              <label htmlFor="password" className="block text-sm font-medium text-amber-800 mb-2">
+              <label htmlFor="adminPassword" className="block text-sm font-medium text-amber-800 mb-2">
                 Mot de passe
               </label>
               <div className="relative">
                 <LockClosedIcon className="h-5 w-5 text-amber-400 absolute left-3 top-3" />
                 <input
-                  id="password"
+                  id="adminPassword"
                   type="password"
-                  value={formData.password}
-                  onChange={(e) => setFormData({...formData, password: e.target.value})}
+                  value={formData.adminPassword}
+                  onChange={(e) => setFormData({...formData, adminPassword: e.target.value})}
                   required
                   minLength={6}
                   className="pl-10 w-full px-4 py-3 border-2 border-amber-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-gray-900 bg-white transition-all duration-200"
@@ -183,7 +224,7 @@ export default function SignUpPage() {
               disabled={isLoading}
               className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium py-3 px-6 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg transform hover:-translate-y-0.5"
             >
-              {isLoading ? 'Création...' : 'Créer un compte'}
+              {isLoading ? 'Création...' : 'Créer mon restaurant'}
             </button>
           </form>
           
