@@ -37,7 +37,27 @@ export async function GET(request: NextRequest) {
       }
     })
 
-    return NextResponse.json(orders)
+    // Transform the data to match frontend expectations
+    const transformedOrders = orders.map(order => ({
+      id: order.id,
+      orderNumber: order.id, // Use the ID as order number for now
+      items: order.orderItems.map(item => ({
+        id: item.id,
+        name: item.menuItem.name,
+        quantity: item.quantity,
+        price: item.price,
+        total: item.quantity * item.price
+      })),
+      total: order.total,
+      status: order.status,
+      createdAt: order.createdAt.toISOString(),
+      updatedAt: order.updatedAt.toISOString(),
+      tableNumber: order.tableNumber,
+      customerName: order.customerName,
+      notes: order.orderItems.find(item => item.notes)?.notes || ''
+    }))
+
+    return NextResponse.json(transformedOrders)
   } catch (error) {
     console.error('Error fetching orders:', error)
     return NextResponse.json(

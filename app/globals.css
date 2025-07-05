@@ -2,84 +2,294 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    /* Restaurant Theme Colors - Warm & Appetizing */
+    --background: 45 100% 98%; /* Warm cream */
+    --foreground: 25 15% 15%; /* Deep brown */
+    --card: 0 0% 100%; /* Pure white */
+    --card-foreground: 25 15% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 25 15% 15%;
+    --primary: 25 95% 53%; /* Warm orange - main brand color */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 45 30% 95%; /* Light warm gray */
+    --secondary-foreground: 25 15% 15%;
+    --muted: 45 20% 92%; /* Muted warm gray */
+    --muted-foreground: 25 25% 45%;
+    --accent: 15 85% 60%; /* Terracotta accent */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%; /* Red for errors */
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 76% 36%; /* Green for success */
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%; /* Amber for warnings */
+    --warning-foreground: 25 15% 15%;
+    --border: 45 20% 88%; /* Warm border */
+    --input: 45 20% 92%;
+    --ring: 25 95% 53%;
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    /* Dark Restaurant Theme - Elegant & Sophisticated */
+    --background: 25 15% 8%; /* Deep dark brown */
+    --foreground: 45 30% 95%; /* Warm light cream */
+    --card: 25 15% 12%; /* Dark card */
+    --card-foreground: 45 30% 95%;
+    --popover: 25 15% 12%;
+    --popover-foreground: 45 30% 95%;
+    --primary: 25 95% 53%; /* Same warm orange */
+    --primary-foreground: 25 15% 8%;
+    --secondary: 25 20% 18%; /* Dark warm gray */
+    --secondary-foreground: 45 30% 95%;
+    --muted: 25 20% 15%; /* Dark muted */
+    --muted-foreground: 45 25% 65%;
+    --accent: 15 85% 60%; /* Terracotta accent */
+    --accent-foreground: 25 15% 8%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 45 30% 95%;
+    --success: 142 76% 36%;
+    --success-foreground: 25 15% 8%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 25 15% 8%;
+    --border: 25 20% 20%;
+    --input: 25 20% 18%;
+    --ring: 25 95% 53%;
   }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-  font-family: 'Inter', sans-serif;
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
 }
 
 @layer components {
+  /* Restaurant-themed Button Styles */
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply bg-orange-500 text-white hover:bg-orange-600 dark:bg-orange-500 dark:hover:bg-orange-600;
+    @apply shadow-md hover:shadow-lg transform hover:-translate-y-0.5;
+    @apply h-11 px-6 py-2.5;
   }
-  
+
   .btn-secondary {
-    @apply bg-gray-200 hover:bg-gray-300 text-gray-900 font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-100 dark:hover:bg-amber-900/30;
+    @apply border border-amber-200 dark:border-amber-800;
+    @apply shadow-sm hover:shadow-md;
+    @apply h-11 px-6 py-2.5;
   }
-  
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply border-2 border-orange-200 bg-white text-orange-700 hover:bg-orange-50 dark:border-orange-800 dark:bg-gray-950 dark:text-orange-300 dark:hover:bg-orange-950/20;
+    @apply shadow-sm hover:shadow-md;
+    @apply h-11 px-6 py-2.5;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply hover:bg-amber-50 hover:text-amber-900 dark:hover:bg-amber-950/20 dark:hover:text-amber-100;
+    @apply h-11 px-6 py-2.5;
+  }
+
+  .btn-destructive {
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply bg-red-500 text-white hover:bg-red-600 dark:bg-red-600 dark:hover:bg-red-700;
+    @apply shadow-md hover:shadow-lg;
+    @apply h-11 px-6 py-2.5;
+  }
+
   .btn-success {
-    @apply bg-green-600 hover:bg-green-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
+    @apply inline-flex items-center justify-center rounded-lg text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-background;
+    @apply bg-green-500 text-white hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700;
+    @apply shadow-md hover:shadow-lg;
+    @apply h-11 px-6 py-2.5;
   }
-  
-  .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200 shadow-sm;
-  }
-  
-  .card {
-    @apply bg-white rounded-lg shadow-md p-6;
-  }
-  
+
+  /* Restaurant-themed Input Styles */
   .input-field {
-    @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent bg-white text-gray-900 placeholder-gray-500;
+    @apply flex h-11 w-full rounded-lg border-2 border-amber-200 bg-white px-4 py-2.5 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-800 dark:bg-gray-950 dark:ring-offset-gray-950 dark:placeholder:text-amber-600 dark:focus-visible:ring-orange-400;
+    @apply transition-all duration-200;
   }
-  
-  /* Improved color contrast for better accessibility */
-  .text-primary-600 {
-    @apply text-blue-700;
+
+  .input-field:focus {
+    @apply border-orange-500 dark:border-orange-400;
   }
-  
-  .bg-primary-600 {
-    @apply bg-blue-700;
+
+  /* Restaurant-themed Card Styles */
+  .card {
+    @apply rounded-xl border-2 border-amber-100 bg-white text-gray-950 shadow-lg dark:border-amber-900/30 dark:bg-gray-950 dark:text-gray-50;
+    @apply transition-all duration-200 hover:shadow-xl;
   }
-  
-  .bg-primary-700 {
-    @apply bg-blue-800;
+
+  .card-header {
+    @apply flex flex-col space-y-1.5 p-6;
   }
-  
-  .bg-primary-100 {
-    @apply bg-blue-100;
+
+  .card-title {
+    @apply text-2xl font-bold leading-none tracking-tight text-orange-900 dark:text-orange-100;
   }
-  
-  .text-primary-800 {
-    @apply text-blue-800;
+
+  .card-description {
+    @apply text-sm text-amber-600 dark:text-amber-400;
   }
-  
-  .focus\:ring-primary-500:focus {
-    @apply focus:ring-blue-600;
+
+  .card-content {
+    @apply p-6 pt-0;
   }
-  
-  .border-primary-500 {
-    @apply border-blue-600;
+
+  .card-footer {
+    @apply flex items-center p-6 pt-0;
+  }
+
+  /* Restaurant-themed Badge Styles */
+  .badge {
+    @apply inline-flex items-center rounded-full border-2 border-amber-200 px-3 py-1 text-xs font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 dark:border-amber-800;
+  }
+
+  .badge-default {
+    @apply bg-amber-50 text-amber-900 hover:bg-amber-100 dark:bg-amber-900/20 dark:text-amber-100 dark:hover:bg-amber-900/30;
+  }
+
+  .badge-secondary {
+    @apply bg-orange-50 text-orange-900 hover:bg-orange-100 dark:bg-orange-900/20 dark:text-orange-100 dark:hover:bg-orange-900/30;
+  }
+
+  .badge-destructive {
+    @apply bg-red-50 text-red-900 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-100 dark:hover:bg-red-900/30;
+  }
+
+  .badge-success {
+    @apply bg-green-50 text-green-900 hover:bg-green-100 dark:bg-green-900/20 dark:text-green-100 dark:hover:bg-green-900/30;
+  }
+
+  .badge-outline {
+    @apply text-orange-900 dark:text-orange-100;
+  }
+
+  /* Restaurant-themed Navigation Styles */
+  .nav-link {
+    @apply flex items-center gap-3 rounded-lg px-4 py-3 text-amber-600 transition-all duration-200 hover:text-orange-700 hover:bg-orange-50 dark:text-amber-400 dark:hover:text-orange-300 dark:hover:bg-orange-950/20;
+  }
+
+  .nav-link.active {
+    @apply bg-orange-100 text-orange-900 dark:bg-orange-900/30 dark:text-orange-100;
+  }
+
+  /* Restaurant-themed Table Styles */
+  .table {
+    @apply w-full caption-bottom text-sm;
+  }
+
+  .table-header {
+    @apply border-b-2 border-amber-200 dark:border-amber-800;
+  }
+
+  .table-header-cell {
+    @apply h-14 px-4 text-left align-middle font-semibold text-amber-700 dark:text-amber-300 [&:has([role=checkbox])]:pr-0;
+  }
+
+  .table-body {
+    @apply [&_tr:last-child]:border-0;
+  }
+
+  .table-row {
+    @apply border-b border-amber-100 transition-colors hover:bg-amber-50/50 data-[state=selected]:bg-amber-100 dark:border-amber-900/30 dark:hover:bg-amber-950/20 dark:data-[state=selected]:bg-amber-900/30;
+  }
+
+  .table-cell {
+    @apply p-4 align-middle [&:has([role=checkbox])]:pr-0;
+  }
+
+  /* Restaurant-themed Modal Styles */
+  .modal-overlay {
+    @apply fixed inset-0 z-50 bg-black/60 backdrop-blur-sm;
+  }
+
+  .modal-content {
+    @apply fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border-2 border-amber-200 bg-white p-6 shadow-2xl duration-200 dark:border-amber-800 dark:bg-gray-950 sm:rounded-xl;
+  }
+
+  /* Restaurant-themed Alert Styles */
+  .alert {
+    @apply relative w-full rounded-xl border-2 border-amber-200 p-4 dark:border-amber-800;
+  }
+
+  .alert-info {
+    @apply bg-blue-50 text-blue-900 dark:bg-blue-900/20 dark:text-blue-100;
+  }
+
+  .alert-success {
+    @apply bg-green-50 text-green-900 dark:bg-green-900/20 dark:text-green-100;
+  }
+
+  .alert-warning {
+    @apply bg-amber-50 text-amber-900 dark:bg-amber-900/20 dark:text-amber-100;
+  }
+
+  .alert-error {
+    @apply bg-red-50 text-red-900 dark:bg-red-900/20 dark:text-red-100;
+  }
+
+  /* Restaurant-themed Loading Spinner */
+  .spinner {
+    @apply animate-spin rounded-full border-4 border-amber-200 border-t-orange-500 h-12 w-12;
+  }
+
+  /* Restaurant-themed Gradient Text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-orange-600 via-amber-600 to-orange-700 bg-clip-text text-transparent;
+  }
+
+  /* Restaurant-themed Glass Effect */
+  .glass {
+    @apply bg-white/80 backdrop-blur-sm border border-white/20;
+  }
+
+  /* Restaurant-themed Hover Effects */
+  .hover-lift {
+    @apply transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
+  }
+
+  /* Restaurant-themed Focus Ring */
+  .focus-ring {
+    @apply focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2;
+  }
+
+  /* Restaurant-themed Scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-2;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-amber-100 dark:bg-amber-900/20;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-amber-300 rounded-full dark:bg-amber-700;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-amber-400 dark:bg-amber-600;
+  }
+
+  .dark ::-webkit-scrollbar-thumb {
+    @apply bg-amber-700;
+  }
+
+  .dark ::-webkit-scrollbar-thumb:hover {
+    @apply bg-amber-600;
+  }
+
+  /* Restaurant-themed Selection */
+  * {
+    @apply selection:bg-orange-200 selection:text-orange-900 dark:selection:bg-orange-800 dark:selection:text-orange-100;
   }
 } 

@@ -1,5 +1,7 @@
 // API utility functions for making requests to our backend
 
+import { cache, use } from 'react'
+
 const API_BASE = '/api'
 
 export interface MenuItem {
@@ -53,118 +55,87 @@ export interface Order {
 
 
 
-// Menu Items API
-export async function getMenuItems(params?: {
+// Cache all fetch requests automatically
+const cachedFetch = cache(async (url: string, options?: RequestInit) => {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...options?.headers,
+    },
+  })
+  
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`)
+  }
+  
+  return response.json()
+})
+
+// Custom hooks that use the `use` hook for automatic caching and deduplication
+export function useMenuItems(params?: {
   category?: string
   search?: string
   available?: boolean
-}): Promise<MenuItem[]> {
+}) {
   const searchParams = new URLSearchParams()
   if (params?.category) searchParams.set('category', params.category)
   if (params?.search) searchParams.set('search', params.search)
   if (params?.available) searchParams.set('available', 'true')
 
-  const response = await fetch(`${API_BASE}/menu-items?${searchParams}`)
-  if (!response.ok) throw new Error('Failed to fetch menu items')
-  return response.json()
+  return use(cachedFetch(`${API_BASE}/menu-items?${searchParams}`))
 }
 
-export async function createMenuItem(data: {
-  name: string
-  description?: string
-  price: number
-  categoryId: string
-  stockLevel?: number
-  isAvailable?: boolean
-}): Promise<MenuItem> {
-  const response = await fetch(`${API_BASE}/menu-items`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!response.ok) throw new Error('Failed to create menu item')
-  return response.json()
+export function useCategories() {
+  return use(cachedFetch(`${API_BASE}/categories`))
 }
 
-export async function updateMenuItem(id: string, data: Partial<MenuItem>): Promise<MenuItem> {
-  const response = await fetch(`${API_BASE}/menu-items/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!response.ok) throw new Error('Failed to update menu item')
-  return response.json()
-}
-
-export async function deleteMenuItem(id: string): Promise<void> {
-  const response = await fetch(`${API_BASE}/menu-items/${id}`, {
-    method: 'DELETE'
-  })
-  if (!response.ok) throw new Error('Failed to delete menu item')
-}
-
-// Categories API
-export async function getCategories(): Promise<Category[]> {
-  const response = await fetch(`${API_BASE}/categories`)
-  if (!response.ok) throw new Error('Failed to fetch categories')
-  return response.json()
-}
-
-export async function createCategory(data: {
-  name: string
-  description?: string
-}): Promise<Category> {
-  const response = await fetch(`${API_BASE}/categories`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!response.ok) throw new Error('Failed to create category')
-  return response.json()
-}
-
-// Orders API
-export async function getOrders(params?: {
+export function useOrders(params?: {
   status?: string
   userId?: string
-}): Promise<Order[]> {
+}) {
   const searchParams = new URLSearchParams()
   if (params?.status) searchParams.set('status', params.status)
   if (params?.userId) searchParams.set('userId', params.userId)
 
-  const response = await fetch(`${API_BASE}/orders?${searchParams}`)
-  if (!response.ok) throw new Error('Failed to fetch orders')
-  return response.json()
+  return use(cachedFetch(`${API_BASE}/orders?${searchParams}`))
 }
 
-export async function createOrder(data: {
-  tableNumber?: number
-  customerName?: string
-  items: Array<{
-    menuItemId: string
-    quantity: number
-    price: number
-    notes?: string
-  }>
-  userId: string
-}): Promise<Order> {
-  const response = await fetch(`${API_BASE}/orders`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  })
-  if (!response.ok) throw new Error('Failed to create order')
-  return response.json()
+export function useAnalytics(timeRange: string = '7d') {
+  return use(cachedFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`))
 }
 
-export async function updateOrderStatus(id: string, status: string): Promise<Order> {
-  const response = await fetch(`${API_BASE}/orders/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status })
-  })
-  if (!response.ok) throw new Error('Failed to update order')
-  return response.json()
+// Legacy functions for non-Suspense components
+export async function getMenuItems(params?: {
+  category?: string
+  search?: string
+  available?: boolean
+}) {
+  const searchParams = new URLSearchParams()
+  if (params?.category) searchParams.set('category', params.category)
+  if (params?.search) searchParams.set('search', params.search)
+  if (params?.available) searchParams.set('available', 'true')
+
+  return cachedFetch(`${API_BASE}/menu-items?${searchParams}`)
+}
+
+export async function getCategories() {
+  return cachedFetch(`${API_BASE}/categories`)
+}
+
+export async function getOrders(params?: {
+  status?: string
+  userId?: string
+}) {
+  const searchParams = new URLSearchParams()
+  if (params?.status) searchParams.set('status', params.status)
+  if (params?.userId) searchParams.set('userId', params.userId)
+
+  return cachedFetch(`${API_BASE}/orders?${searchParams}`)
+}
+
+export async function getAnalytics(timeRange: string = '7d') {
+  return cachedFetch(`${API_BASE}/analytics/enhanced?range=${timeRange}`)
 }
 
  

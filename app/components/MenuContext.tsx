@@ -150,10 +150,15 @@ export function MenuProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (session?.user) {
-      fetchCategories()
-      fetchMenuItems()
+      // Only fetch if we don't have data already
+      if (categories.length === 0) {
+        fetchCategories()
+      }
+      if (menuItems.length === 0) {
+        fetchMenuItems()
+      }
     }
-  }, [session])
+  }, [session, categories.length, menuItems.length])
 
   const value: MenuContextType = {
     menuItems,

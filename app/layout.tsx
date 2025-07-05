@@ -1,51 +1,41 @@
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
-import React from 'react'
 import Providers from './components/Providers'
+import NavBar from './components/NavBar'
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ 
+  subsets: ['latin'],
+  variable: '--font-inter',
+})
 
 export const metadata: Metadata = {
-  title: 'Kader Qui Gère - POS Restaurant',
-  description: 'Système de Point de Vente pour Restaurant',
+  title: 'K-Gère - Système de Gestion de Restaurant',
+  description: 'Application de gestion de restaurant moderne et intuitive',
   manifest: '/manifest.json',
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: 'default',
-    title: 'Kader POS',
-  },
   icons: {
-    icon: '/icon-192x192.png',
+    icon: '/favicon.ico',
     apple: '/icon-192x192.png',
   },
+  viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
+  themeColor: '#000000',
 }
 
-export const viewport = {
-  width: 'device-width',
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-  themeColor: '#0ea5e9',
-}
-
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <html lang="fr">
-      <head>
-        <meta name="application-name" content="Kader Qui Gère" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="Kader POS" />
-        <meta name="format-detection" content="telephone=no" />
-        <meta name="mobile-web-app-capable" content="yes" />
-        <meta name="msapplication-config" content="/browserconfig.xml" />
-        <meta name="msapplication-TileColor" content="#0ea5e9" />
-        <meta name="msapplication-tap-highlight" content="no" />
-      </head>
-      <body className={inter.className}>
+    <html lang="fr" className={inter.variable}>
+      <body className={`${inter.className} antialiased`}>
         <Providers>
-          {children}
+          <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+            <NavBar />
+            <main className="pt-0">
+              {children}
+            </main>
+          </div>
         </Providers>
       </body>
     </html>
