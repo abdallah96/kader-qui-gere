@@ -7,43 +7,39 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// For local development, you can override with SQLite by setting DATABASE_URL to:
-// file:./dev.db
-// And changing provider to "sqlite" temporarily
-
 model Restaurant {
-  id          String     @id @default(cuid())
-  name        String
-  slug        String     @unique
-  description String?
-  address     String?
-  phone       String?
-  email       String?
-  logo        String?
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  categories  Category[]
-  menuItems   MenuItem[]
-  orders      Order[]
-  users       User[]
+  id             String          @id @default(cuid())
+  name           String
+  slug           String          @unique
+  description    String?
+  address        String?
+  phone          String?
+  email          String?
+  logo           String?
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  categories     Category[]
+  dailyReports   DailyReport[]
+  menuItems      MenuItem[]
+  orders         Order[]
   stockMovements StockMovement[]
-  dailyReports DailyReport[]
+  users          User[]
 }
 
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  name         String
-  role         String     @default("WAITER")
-  password     String
-  restaurantId String
-  isActive     Boolean    @default(true)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  orders       Order[]
+  id             String          @id @default(cuid())
+  email          String          @unique
+  name           String
+  role           String          @default("WAITER")
+  password       String
+  restaurantId   String
+  isActive       Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  orders         Order[]
   stockMovements StockMovement[]
-  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }
 
 model Category {
@@ -59,23 +55,23 @@ model Category {
 }
 
 model MenuItem {
-  id           String      @id @default(cuid())
-  name         String
-  description  String?
-  price        Int
-  image        String?
-  isAvailable  Boolean     @default(true)
-  stockLevel   Int         @default(0)
-  minStockLevel Int        @default(10)
-  maxStockLevel Int        @default(100)
-  unit         String      @default("pièces")
-  categoryId   String
-  restaurantId String
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  category     Category    @relation(fields: [categoryId], references: [id], onDelete: Cascade)
-  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  orderItems   OrderItem[]
+  id             String          @id @default(cuid())
+  name           String
+  description    String?
+  price          Int
+  image          String?
+  isAvailable    Boolean         @default(true)
+  stockLevel     Int             @default(0)
+  categoryId     String
+  restaurantId   String
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  maxStockLevel  Int             @default(100)
+  minStockLevel  Int             @default(10)
+  unit           String          @default("pièces")
+  category       Category        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems     OrderItem[]
   stockMovements StockMovement[]
 }
 
@@ -107,32 +103,32 @@ model OrderItem {
 }
 
 model StockMovement {
-  id          String   @id @default(cuid())
-  menuItemId  String
-  quantity    Int      // Positive for additions, negative for subtractions
-  type        String   // "RECEPTION", "SALE", "LOSS", "ADJUSTMENT", "INVENTORY"
-  reason      String?
-  notes       String?
-  userId      String
+  id           String     @id @default(cuid())
+  menuItemId   String
+  quantity     Int
+  type         String
+  reason       String?
+  notes        String?
+  userId       String
   restaurantId String
-  createdAt   DateTime @default(now())
-  menuItem    MenuItem @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id])
-  restaurant  Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  createdAt    DateTime   @default(now())
+  menuItem     MenuItem   @relation(fields: [menuItemId], references: [id], onDelete: Cascade)
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id])
 }
 
 model DailyReport {
-  id            String   @id @default(cuid())
-  restaurantId  String
-  date          DateTime
-  totalRevenue  Int      @default(0)
-  totalOrders   Int      @default(0)
-  averageOrderValue Int  @default(0)
-  topSellingItems Json?  // Store as JSON for flexibility
-  categorySales Json?    // Store as JSON for flexibility
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  restaurant    Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
-  
+  id                String     @id @default(cuid())
+  restaurantId      String
+  date              DateTime
+  totalRevenue      Int        @default(0)
+  totalOrders       Int        @default(0)
+  averageOrderValue Int        @default(0)
+  topSellingItems   Json?
+  categorySales     Json?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+  restaurant        Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
   @@unique([restaurantId, date])
 }

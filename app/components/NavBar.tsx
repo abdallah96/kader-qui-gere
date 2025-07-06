@@ -11,7 +11,10 @@ import {
   ChartBarIcon,
   CubeIcon,
   UserIcon,
-  ArrowRightOnRectangleIcon
+  ArrowRightOnRectangleIcon,
+  UserGroupIcon,
+  Cog6ToothIcon,
+  BuildingOfficeIcon
 } from '@heroicons/react/24/outline'
 import { Menu, Transition } from '@headlessui/react'
 import { Fragment } from 'react'
@@ -22,6 +25,12 @@ const navigation = [
   { name: 'Commandes', href: '/orders', icon: ClipboardDocumentListIcon },
   { name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
   { name: 'Stock', href: '/stock', icon: CubeIcon },
+]
+
+const adminNavigation = [
+  { name: 'Restaurants', href: '/restaurants', icon: BuildingOfficeIcon },
+  { name: 'Utilisateurs', href: '/users', icon: UserGroupIcon },
+  { name: 'Paramètres', href: '/settings', icon: Cog6ToothIcon },
 ]
 
 export default function NavBar() {
@@ -78,6 +87,26 @@ export default function NavBar() {
                     </button>
                   )
                 })}
+                
+                {/* Admin-only navigation */}
+                {session.user?.role === 'ADMIN' && (
+                  <>
+                    <div className="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-2"></div>
+                    {adminNavigation.map((item) => {
+                      const isActive = pathname === item.href
+                      return (
+                        <button
+                          key={item.name}
+                          onClick={() => router.push(item.href)}
+                          className={`nav-link ${isActive ? 'active' : ''}`}
+                        >
+                          <item.icon className="h-5 w-5" />
+                          {item.name}
+                        </button>
+                      )
+                    })}
+                  </>
+                )}
               </div>
             </div>
 
@@ -191,6 +220,33 @@ export default function NavBar() {
                   </button>
                 )
               })}
+              
+              {/* Admin-only navigation in mobile */}
+              {session.user?.role === 'ADMIN' && (
+                <>
+                  <div className="border-t border-gray-200 dark:border-gray-700 my-2"></div>
+                  {adminNavigation.map((item) => {
+                    const isActive = pathname === item.href
+                    return (
+                      <button
+                        key={item.name}
+                        onClick={() => {
+                          router.push(item.href)
+                          setMobileMenuOpen(false)
+                        }}
+                        className={`${
+                          isActive
+                            ? 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
+                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
+                        } group flex items-center px-3 py-2 text-base font-medium rounded-md w-full transition-colors`}
+                      >
+                        <item.icon className="mr-4 h-6 w-6" />
+                        {item.name}
+                      </button>
+                    )
+                  })}
+                </>
+              )}
             </div>
             
             <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-800">

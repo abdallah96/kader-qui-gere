@@ -1,0 +1,131 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { prisma } from '@/lib/prisma'
+import { requireAuth } from '@/lib/auth-helpers'
+import bcrypt from 'bcryptjs'
+
+export async function GET(request: NextRequest) {
+  try {
+    const currentUser = await requireAuth()
+    
+    // Only ADMIN users can view all users
+    if (currentUser.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Only administrators can view users' },
+        { status: 403 }
+      )
+    }
+
+    const users = await prisma.user.findMany({
+      where: {
+        restaurantId: currentUser.restaurantId,
+        isActive: true
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true
+      },
+      orderBy: {
+        createdAt: 'desc'
+      }
+    })
+
+    return NextResponse.json(users)
+  } catch (error) {
+    console.error('Error fetching users:', error)
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+    return NextResponse.json(
+      { error: 'Failed to fetch users' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const currentUser = await requireAuth()
+    
+    // Only ADMIN users can create new users
+    if (currentUser.role !== 'ADMIN') {
+      return NextResponse.json(
+        { error: 'Only administrators can create users' },
+        { status: 403 }
+      )
+    }
+
+    const body = await request.json()
+    const { name, email, password, role = 'WAITER' } = body
+
+    // Validate input
+    if (!name || !email || !password) {
+      return NextResponse.json(
+        { error: 'Name, email, and password are required' },
+        { status: 400 }
+      )
+    }
+
+    // Validate role
+    const validRoles = ['WAITER', 'KITCHEN', 'ADMIN']
+    if (!validRoles.includes(role)) {
+      return NextResponse.json(
+        { error: 'Invalid role. Must be WAITER, KITCHEN, or ADMIN' },
+        { status: 400 }
+      )
+    }
+
+    // Check if email already exists
+    const existingUser = await prisma.user.findUnique({
+      where: { email }
+    })
+
+    if (existingUser) {
+      return NextResponse.json(
+        { error: 'This email is already in use' },
+        { status: 400 }
+      )
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 12)
+
+    // Create new user
+    const newUser = await prisma.user.create({
+      data: {
+        name,
+        email,
+        password: hashedPassword,
+        role,
+        restaurantId: currentUser.restaurantId
+      },
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        createdAt: true
+      }
+    })
+
+    return NextResponse.json(newUser, { status: 201 })
+  } catch (error) {
+    console.error('Error creating user:', error)
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+    return NextResponse.json(
+      { error: 'Failed to create user' },
+      { status: 500 }
+    )
+  }
+} 
