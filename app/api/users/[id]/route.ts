@@ -17,11 +17,18 @@ export async function DELETE(
       )
     }
 
-    // Check if user exists and belongs to the same restaurant
+    // Prevent users from deleting their own account
+    if (currentUser.id === params.id) {
+      return NextResponse.json(
+        { error: 'You cannot delete your own account' },
+        { status: 400 }
+      )
+    }
+
+    // Check if user exists
     const userToDelete = await prisma.user.findUnique({
       where: {
-        id: params.id,
-        restaurantId: currentUser.restaurantId
+        id: params.id
       }
     })
 

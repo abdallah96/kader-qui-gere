@@ -17,7 +17,6 @@ export async function GET(request: NextRequest) {
 
     const users = await prisma.user.findMany({
       where: {
-        restaurantId: currentUser.restaurantId,
         isActive: true
       },
       select: {
@@ -26,7 +25,14 @@ export async function GET(request: NextRequest) {
         name: true,
         role: true,
         createdAt: true,
-        updatedAt: true
+        updatedAt: true,
+        restaurant: {
+          select: {
+            id: true,
+            name: true,
+            slug: true
+          }
+        }
       },
       orderBy: {
         createdAt: 'desc'
@@ -62,7 +68,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json()
-    const { name, email, password, role = 'WAITER' } = body
+    const { name, email, password, role = 'WAITER', restaurantId } = body
 
     // Validate input
     if (!name || !email || !password) {
@@ -93,6 +99,21 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Determine restaurant ID - use provided restaurantId or current user's restaurant
+    const targetRestaurantId = restaurantId || currentUser.restaurantId
+
+    // Verify restaurant exists
+    const restaurant = await prisma.restaurant.findUnique({
+      where: { id: targetRestaurantId }
+    })
+
+    if (!restaurant) {
+      return NextResponse.json(
+        { error: 'Restaurant not found' },
+        { status: 404 }
+      )
+    }
+
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12)
 
@@ -103,14 +124,21 @@ export async function POST(request: NextRequest) {
         email,
         password: hashedPassword,
         role,
-        restaurantId: currentUser.restaurantId
+        restaurantId: targetRestaurantId
       },
       select: {
         id: true,
         email: true,
         name: true,
         role: true,
-        createdAt: true
+        createdAt: true,
+        restaurant: {
+          select: {
+            id: true,
+            name: true,
+            slug: true
+          }
+        }
       }
     })
 

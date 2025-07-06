@@ -21,6 +21,11 @@ interface User {
   role: string
   createdAt: string
   updatedAt: string
+  restaurant: {
+    id: string
+    name: string
+    slug: string
+  }
 }
 
 export default function UsersPage() {
@@ -38,9 +43,11 @@ export default function UsersPage() {
     name: '',
     email: '',
     password: '',
-    role: 'WAITER'
+    role: 'WAITER',
+    restaurantId: ''
   })
   const [createLoading, setCreateLoading] = useState(false)
+  const [restaurants, setRestaurants] = useState<Array<{id: string, name: string, slug: string}>>([])
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -53,6 +60,7 @@ export default function UsersPage() {
   useEffect(() => {
     if (session?.user?.role === 'ADMIN') {
       fetchUsers()
+      fetchRestaurants()
     }
   }, [session])
 
@@ -69,6 +77,19 @@ export default function UsersPage() {
       setError('Failed to load users')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const fetchRestaurants = async () => {
+    try {
+      const response = await fetch('/api/restaurants')
+      if (!response.ok) {
+        throw new Error('Failed to fetch restaurants')
+      }
+      const data = await response.json()
+      setRestaurants(data)
+    } catch (error) {
+      console.error('Error fetching restaurants:', error)
     }
   }
 
@@ -133,7 +154,8 @@ export default function UsersPage() {
         name: '',
         email: '',
         password: '',
-        role: 'WAITER'
+        role: 'WAITER',
+        restaurantId: ''
       })
       setShowCreateModal(false)
     } catch (error) {
@@ -271,17 +293,24 @@ export default function UsersPage() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">
                       {user.email}
                     </p>
-                    <p className="text-xs text-gray-400 dark:text-gray-500">
-                      Créé le {formatDate(user.createdAt)}
-                    </p>
+                    <div className="flex items-center space-x-2 text-xs text-gray-400 dark:text-gray-500">
+                      <span>Restaurant: {user.restaurant.name}</span>
+                      <span>•</span>
+                      <span>Créé le {formatDate(user.createdAt)}</span>
+                    </div>
                   </div>
                 </div>
                 
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={() => handleDeleteClick(user)}
-                    className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 p-2 rounded-md hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
-                    title="Supprimer l'utilisateur"
+                    disabled={user.id === session?.user?.id}
+                    className={`p-2 rounded-md transition-colors ${
+                      user.id === session?.user?.id
+                        ? 'text-gray-400 dark:text-gray-600 cursor-not-allowed'
+                        : 'text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20'
+                    }`}
+                    title={user.id === session?.user?.id ? "Vous ne pouvez pas supprimer votre propre compte" : "Supprimer l'utilisateur"}
                   >
                     <TrashIcon className="h-4 w-4" />
                   </button>
@@ -449,6 +478,23 @@ export default function UsersPage() {
                         <option value="WAITER">Serveur</option>
                         <option value="KITCHEN">Cuisine</option>
                         <option value="ADMIN">Administrateur</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Restaurant
+                      </label>
+                      <select
+                        value={createForm.restaurantId}
+                        onChange={(e) => setCreateForm({...createForm, restaurantId: e.target.value})}
+                        className="mt-1 block w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                      >
+                        <option value="">Sélectionner un restaurant</option>
+                        {restaurants.map((restaurant) => (
+                          <option key={restaurant.id} value={restaurant.id}>
+                            {restaurant.name}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
