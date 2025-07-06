@@ -70,24 +70,6 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
     }
   }
 
-  const getNextStatus = (currentStatus: Order['status']): Order['status'] | null => {
-    switch (currentStatus) {
-      case 'PENDING': return 'PREPARING'
-      case 'PREPARING': return 'READY'
-      case 'READY': return 'COMPLETED'
-      default: return null
-    }
-  }
-
-  const getPreviousStatus = (currentStatus: Order['status']): Order['status'] | null => {
-    switch (currentStatus) {
-      case 'PREPARING': return 'PENDING'
-      case 'READY': return 'PREPARING'
-      case 'COMPLETED': return 'READY'
-      default: return null
-    }
-  }
-
   if (!order) return null
 
   const printTicket = () => {
@@ -211,9 +193,6 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
     printWindow.close()
   }
 
-  const nextStatus = getNextStatus(order.status)
-  const previousStatus = getPreviousStatus(order.status)
-
   return (
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
@@ -311,7 +290,7 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
                     </div>
                   )}
 
-                  {/* Status Actions */}
+                  {/* Actions */}
                   <div className="flex justify-between items-center pt-4 border-t border-gray-200 dark:border-gray-700">
                     <div className="text-sm text-gray-600 dark:text-gray-400">
                       Créé le {new Date(order.createdAt).toLocaleString('fr-FR')}
@@ -324,22 +303,6 @@ function OrderDetailsModal({ isOpen, onClose, order, onStatusUpdate }: OrderDeta
                         <PrinterIcon className="h-4 w-4" />
                         <span>Imprimer</span>
                       </button>
-                      {previousStatus && (
-                        <button
-                          onClick={() => onStatusUpdate(order.id, previousStatus)}
-                          className="btn-secondary text-sm"
-                        >
-                          Précédent
-                        </button>
-                      )}
-                      {nextStatus && (
-                        <button
-                          onClick={() => onStatusUpdate(order.id, nextStatus)}
-                          className="btn-primary text-sm"
-                        >
-                          Suivant
-                        </button>
-                      )}
                     </div>
                   </div>
                 </div>
@@ -361,9 +324,17 @@ export default function OrdersContent() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [updatingStatus, setUpdatingStatus] = useState<string | null>(null)
+  const [localOrders, setLocalOrders] = useState<any[]>([])
 
   // Use the orders hook
   const { data: orders, loading, error: hookError } = useOrders()
+
+  // Update local orders when orders data changes
+  React.useEffect(() => {
+    if (orders) {
+      setLocalOrders(orders)
+    }
+  }, [orders])
 
   const updateOrderStatus = async (orderId: string, status: Order['status']) => {
     setUpdatingStatus(orderId)
@@ -381,14 +352,12 @@ export default function OrdersContent() {
         throw new Error(errorData.error || 'Erreur lors de la mise à jour du statut')
       }
 
-      // Optimistically update the order in the list
-      if (orders) {
-        const updatedOrders = orders.map((order: any) => 
+      // Update local state immediately for instant feedback
+      setLocalOrders(prevOrders => 
+        prevOrders.map((order: any) => 
           order.id === orderId ? { ...order, status } : order
         )
-        // Force a re-render by updating the cache
-        router.refresh()
-      }
+      )
       
       setShowDetailsModal(false)
       setError(null)
@@ -433,7 +402,7 @@ export default function OrdersContent() {
     }
   }
 
-  const filteredOrders = (orders || []).filter((order: any) => {
+  const filteredOrders = (localOrders || []).filter((order: any) => {
     const matchesStatus = selectedStatus === 'ALL' || order.status === selectedStatus
     const matchesSearch = (order.orderNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
                          (order.customerName && order.customerName.toLowerCase().includes(searchTerm.toLowerCase()))
