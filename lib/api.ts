@@ -19,7 +19,12 @@ export interface MenuItem {
   }
   isAvailable: boolean
   stockLevel: number
+  minStockLevel: number
+  maxStockLevel: number
+  unit: string
   image: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export interface Category {

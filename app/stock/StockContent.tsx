@@ -14,22 +14,7 @@ import {
   TrashIcon
 } from '@heroicons/react/24/outline'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '../components/ui/card'
-import { useCategories } from '@/lib/api'
-
-interface MenuItem {
-  id: string
-  name: string
-  description: string
-  price: number
-  category: {
-    id: string
-    name: string
-  }
-  stock: number
-  minStock: number
-  unit: string
-  isAvailable: boolean
-}
+import { useCategories, useMenuItems, MenuItem } from '@/lib/api'
 
 export default function StockContent() {
   const router = useRouter()
@@ -39,78 +24,9 @@ export default function StockContent() {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const [showLowStockOnly, setShowLowStockOnly] = useState(false)
 
-  // Use the optimized hook - this will automatically cache and deduplicate requests
+  // Use the optimized hooks - this will automatically cache and deduplicate requests
   const { data: categories = [], loading: categoriesLoading, error: categoriesError } = useCategories()
-
-  // Mock data for demonstration - in real app this would come from an API
-  const mockMenuItems: MenuItem[] = [
-    {
-      id: '1',
-      name: 'Poulet Yassa',
-      description: 'Poulet mariné avec oignons et citron',
-      price: 2500,
-      category: { id: '1', name: 'Plats principaux' },
-      stock: 15,
-      minStock: 10,
-      unit: 'portions',
-      isAvailable: true
-    },
-    {
-      id: '2',
-      name: 'Thiéboudienne',
-      description: 'Riz au poisson avec légumes',
-      price: 2000,
-      category: { id: '1', name: 'Plats principaux' },
-      stock: 8,
-      minStock: 15,
-      unit: 'portions',
-      isAvailable: true
-    },
-    {
-      id: '3',
-      name: 'Mafé',
-      description: 'Ragoût de viande à la sauce arachide',
-      price: 2200,
-      category: { id: '1', name: 'Plats principaux' },
-      stock: 12,
-      minStock: 10,
-      unit: 'portions',
-      isAvailable: true
-    },
-    {
-      id: '4',
-      name: 'Attieke',
-      description: 'Semoule de manioc fermentée',
-      price: 800,
-      category: { id: '2', name: 'Accompagnements' },
-      stock: 25,
-      minStock: 20,
-      unit: 'kg',
-      isAvailable: true
-    },
-    {
-      id: '5',
-      name: 'Bissap',
-      description: 'Jus d\'hibiscus traditionnel',
-      price: 500,
-      category: { id: '3', name: 'Boissons' },
-      stock: 5,
-      minStock: 10,
-      unit: 'litres',
-      isAvailable: true
-    },
-    {
-      id: '6',
-      name: 'Dibi',
-      description: 'Viande grillée à la sénégalaise',
-      price: 3000,
-      category: { id: '1', name: 'Plats principaux' },
-      stock: 3,
-      minStock: 8,
-      unit: 'portions',
-      isAvailable: true
-    }
-  ]
+  const { data: menuItems = [], loading: itemsLoading, error: itemsError } = useMenuItems()
 
   const formatCurrency = (amount: number) => {
     return (amount || 0).toLocaleString('fr-FR') + ' CFA'
@@ -122,11 +38,11 @@ export default function StockContent() {
     return { status: 'good', color: 'text-green-600', bgColor: 'bg-green-100' }
   }
 
-  const filteredItems = mockMenuItems.filter(item => {
+  const filteredItems = menuItems.filter((item: MenuItem) => {
     const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.description.toLowerCase().includes(searchTerm.toLowerCase())
+                         (item.description && item.description.toLowerCase().includes(searchTerm.toLowerCase()))
     const matchesCategory = selectedCategory === 'all' || item.category.id === selectedCategory
-    const matchesLowStock = !showLowStockOnly || item.stock <= item.minStock
+    const matchesLowStock = !showLowStockOnly || item.stockLevel <= item.minStockLevel
     
     return matchesSearch && matchesCategory && matchesLowStock
   })
@@ -144,8 +60,8 @@ export default function StockContent() {
         bValue = b.price
         break
       case 'stock':
-        aValue = a.stock
-        bValue = b.stock
+        aValue = a.stockLevel
+        bValue = b.stockLevel
         break
       case 'category':
         aValue = a.category.name.toLowerCase()
@@ -163,8 +79,8 @@ export default function StockContent() {
     }
   })
 
-  const lowStockItems = mockMenuItems.filter(item => item.stock <= item.minStock)
-  const outOfStockItems = mockMenuItems.filter(item => item.stock === 0)
+  const lowStockItems = menuItems.filter((item: MenuItem) => item.stockLevel <= item.minStockLevel)
+  const outOfStockItems = menuItems.filter((item: MenuItem) => item.stockLevel === 0)
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
@@ -306,7 +222,7 @@ export default function StockContent() {
                     Total produits
                   </p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    {mockMenuItems.length}
+                    {menuItems.length}
                   </p>
                 </div>
               </div>
@@ -324,7 +240,7 @@ export default function StockContent() {
                     Stock OK
                   </p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-                    {mockMenuItems.filter(item => item.stock > item.minStock).length}
+                    {menuItems.filter((item: MenuItem) => item.stockLevel > item.minStockLevel).length}
                   </p>
                 </div>
               </div>
@@ -368,120 +284,146 @@ export default function StockContent() {
           </Card>
         </div>
 
-        {/* Products Table */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Liste des produits</CardTitle>
-            <CardDescription>
-              {sortedItems.length} produit(s) trouvé(s)
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                <thead className="bg-gray-50 dark:bg-gray-800">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Produit
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Catégorie
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Prix
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Stock
-                    </th>
-                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Statut
-                    </th>
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
-                  {sortedItems.map((item) => {
-                    const stockStatus = getStockStatus(item.stock, item.minStock)
-                    
-                    return (
-                      <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div>
-                            <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                              {item.name}
-                            </div>
-                            <div className="text-sm text-gray-500 dark:text-gray-400">
-                              {item.description}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
-                            {item.category.name}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
-                          {formatCurrency(item.price)}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900 dark:text-gray-100">
-                            {item.stock} {item.unit}
-                          </div>
-                          <div className="text-xs text-gray-500 dark:text-gray-400">
-                            Min: {item.minStock} {item.unit}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${stockStatus.bgColor} ${stockStatus.color}`}>
-                            {stockStatus.status === 'out' && 'Rupture'}
-                            {stockStatus.status === 'low' && 'Faible'}
-                            {stockStatus.status === 'good' && 'OK'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <div className="flex items-center justify-end space-x-2">
-                            <button
-                              onClick={() => router.push(`/stock/${item.id}`)}
-                              className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
-                            >
-                              <EyeIcon className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => router.push(`/stock/${item.id}/edit`)}
-                              className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300"
-                            >
-                              <PencilIcon className="h-4 w-4" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                // Handle delete
-                              }}
-                              className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
-                            >
-                              <TrashIcon className="h-4 w-4" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-
-            {sortedItems.length === 0 && (
-              <div className="text-center py-12">
-                <div className="text-gray-400 dark:text-gray-500">
-                  <FunnelIcon className="mx-auto h-12 w-12 mb-4" />
-                  <p className="text-lg font-medium">Aucun produit trouvé</p>
-                  <p className="text-sm">Essayez de modifier vos filtres de recherche</p>
-                </div>
+        {/* Error Message */}
+        {(itemsError || categoriesError) && (
+          <div className="alert alert-error mb-6">
+            <div className="flex">
+              <ExclamationTriangleIcon className="h-5 w-5 text-red-400" />
+              <div className="ml-3">
+                <p className="text-sm">{itemsError || categoriesError}</p>
               </div>
-            )}
-          </CardContent>
-        </Card>
+            </div>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {(itemsLoading || categoriesLoading) && (
+          <Card>
+            <CardContent className="p-8">
+              <div className="text-center">
+                <ArrowPathIcon className="h-8 w-8 text-gray-400 mx-auto animate-spin" />
+                <p className="mt-2 text-gray-600 dark:text-gray-400">Chargement des produits...</p>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Products Table */}
+        {!itemsLoading && !categoriesLoading && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Liste des produits</CardTitle>
+              <CardDescription>
+                {sortedItems.length} produit(s) trouvé(s)
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="overflow-x-auto">
+                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                  <thead className="bg-gray-50 dark:bg-gray-800">
+                    <tr>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Produit
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Catégorie
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Prix
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Stock
+                      </th>
+                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Statut
+                      </th>
+                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white dark:bg-gray-900 divide-y divide-gray-200 dark:divide-gray-700">
+                    {sortedItems.map((item: MenuItem) => {
+                      const stockStatus = getStockStatus(item.stockLevel, item.minStockLevel)
+                      
+                      return (
+                        <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div>
+                              <div className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                {item.name}
+                              </div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                {item.description}
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-200">
+                              {item.category.name}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">
+                            {formatCurrency(item.price)}
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <div className="text-sm text-gray-900 dark:text-gray-100">
+                              {item.stockLevel} {item.unit}
+                            </div>
+                            <div className="text-xs text-gray-500 dark:text-gray-400">
+                              Min: {item.minStockLevel} {item.unit}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${stockStatus.bgColor} ${stockStatus.color}`}>
+                              {stockStatus.status === 'out' && 'Rupture'}
+                              {stockStatus.status === 'low' && 'Faible'}
+                              {stockStatus.status === 'good' && 'OK'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <div className="flex items-center justify-end space-x-2">
+                              <button
+                                onClick={() => router.push(`/stock/${item.id}`)}
+                                className="text-blue-600 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300"
+                              >
+                                <EyeIcon className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => router.push(`/stock/${item.id}/edit`)}
+                                className="text-green-600 dark:text-green-400 hover:text-green-900 dark:hover:text-green-300"
+                              >
+                                <PencilIcon className="h-4 w-4" />
+                              </button>
+                              <button
+                                onClick={() => {
+                                  // Handle delete
+                                }}
+                                className="text-red-600 dark:text-red-400 hover:text-red-900 dark:hover:text-red-300"
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {sortedItems.length === 0 && (
+                <div className="text-center py-12">
+                  <div className="text-gray-400 dark:text-gray-500">
+                    <FunnelIcon className="mx-auto h-12 w-12 mb-4" />
+                    <p className="text-lg font-medium">Aucun produit trouvé</p>
+                    <p className="text-sm">Essayez de modifier vos filtres de recherche</p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   )
