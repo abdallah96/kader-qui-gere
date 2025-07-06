@@ -52,13 +52,13 @@ export default function UsersPage() {
   useEffect(() => {
     if (status === 'unauthenticated') {
       router.push('/auth/signin')
-    } else if (status === 'authenticated' && session?.user?.role !== 'ADMIN') {
+    } else if (status === 'authenticated' && session?.user?.role !== 'SUPER_ADMIN') {
       router.push('/')
     }
   }, [status, session, router])
 
   useEffect(() => {
-    if (session?.user?.role === 'ADMIN') {
+    if (session?.user?.role === 'SUPER_ADMIN') {
       fetchUsers()
       fetchRestaurants()
     }
@@ -168,6 +168,8 @@ export default function UsersPage() {
 
   const getRoleIcon = (role: string) => {
     switch (role) {
+      case 'SUPER_ADMIN':
+        return <ShieldCheckIcon className="h-4 w-4 text-purple-500" />
       case 'ADMIN':
         return <ShieldCheckIcon className="h-4 w-4 text-red-500" />
       case 'WAITER':
@@ -181,6 +183,8 @@ export default function UsersPage() {
 
   const getRoleLabel = (role: string) => {
     switch (role) {
+      case 'SUPER_ADMIN':
+        return 'Super Administrateur'
       case 'ADMIN':
         return 'Administrateur'
       case 'WAITER':
@@ -217,7 +221,7 @@ export default function UsersPage() {
     )
   }
 
-  if (session?.user?.role !== 'ADMIN') {
+  if (session?.user?.role !== 'SUPER_ADMIN') {
     return null
   }
 
@@ -233,7 +237,10 @@ export default function UsersPage() {
             </h1>
           </div>
           <p className="text-gray-600 dark:text-gray-400">
-            Gérez les utilisateurs de votre restaurant
+            {session?.user?.role === 'SUPER_ADMIN' 
+              ? 'Gérez tous les utilisateurs de l\'application' 
+              : 'Gérez les utilisateurs de votre restaurant'
+            }
           </p>
         </div>
 
@@ -281,7 +288,9 @@ export default function UsersPage() {
                         {user.name}
                       </p>
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        user.role === 'ADMIN' 
+                        user.role === 'SUPER_ADMIN'
+                          ? 'bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200'
+                          : user.role === 'ADMIN' 
                           ? 'bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200'
                           : user.role === 'WAITER'
                           ? 'bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200'
@@ -294,7 +303,7 @@ export default function UsersPage() {
                       {user.email}
                     </p>
                     <div className="flex items-center space-x-2 text-xs text-gray-400 dark:text-gray-500">
-                      <span>Restaurant: {user.restaurant.name}</span>
+                      <span>Restaurant: {user.restaurant ? user.restaurant.name : 'Aucun'}</span>
                       <span>•</span>
                       <span>Créé le {formatDate(user.createdAt)}</span>
                     </div>

@@ -52,8 +52,8 @@ export const authOptions = {
             email: user.email,
             name: user.name,
             role: user.role,
-            restaurantId: user.restaurantId,
-            restaurant: user.restaurant
+            restaurantId: user.restaurantId || '',
+            restaurant: user.restaurant ?? undefined
           }
         } catch (error) {
           console.error('Auth error:', error)
@@ -67,7 +67,7 @@ export const authOptions = {
       if (user) {
         token.id = (user as any).id;
         token.role = (user as any).role;
-        token.restaurantId = (user as any).restaurantId;
+        token.restaurantId = (user as any).restaurantId || '';
         token.restaurant = (user as any).restaurant;
       }
       return token;
@@ -76,7 +76,7 @@ export const authOptions = {
       if (session.user) {
         (session.user as any).id = token.id;
         (session.user as any).role = token.role;
-        (session.user as any).restaurantId = token.restaurantId;
+        (session.user as any).restaurantId = token.restaurantId || '';
         (session.user as any).restaurant = token.restaurant;
       }
       return session;

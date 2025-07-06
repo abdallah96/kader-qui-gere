@@ -28,9 +28,15 @@ const navigation = [
 ]
 
 const adminNavigation = [
-  { name: 'Restaurants', href: '/restaurants', icon: BuildingOfficeIcon },
-  { name: 'Utilisateurs', href: '/users', icon: UserGroupIcon },
   { name: 'Paramètres', href: '/settings', icon: Cog6ToothIcon },
+]
+
+const superAdminNavigation = [
+  { name: 'Administration', href: '/settings', icon: Cog6ToothIcon },
+]
+
+const profileNavigation = [
+  { name: 'Mon profil', href: '/profile', icon: UserIcon },
 ]
 
 export default function NavBar() {
@@ -60,6 +66,29 @@ export default function NavBar() {
     return null
   }
 
+  // Determine role
+  const role = session.user?.role
+
+  // Build navigation based on role
+  let navLinks: any[] = []
+  let adminLinks: any[] = []
+  
+  // Always show dashboard link
+  const dashboardLink = [{ name: 'Tableau de bord', href: '/', icon: HomeIcon }]
+
+  if (role === 'SUPER_ADMIN') {
+    navLinks = dashboardLink
+    adminLinks = [
+      ...superAdminNavigation,
+      { name: 'Utilisateurs', href: '/users', icon: UserGroupIcon },
+    ]
+  } else if (role === 'ADMIN') {
+    navLinks = [...dashboardLink, ...navigation.slice(1)]
+    adminLinks = adminNavigation
+  } else if (role === 'WAITER' || role === 'KITCHEN') {
+    navLinks = [...dashboardLink, ...navigation.slice(1)]
+  }
+
   return (
     <>
       {/* Desktop Navigation */}
@@ -74,25 +103,32 @@ export default function NavBar() {
               
               {/* Desktop Navigation Links */}
               <div className="hidden md:ml-8 md:flex md:space-x-1">
-                {navigation.map((item) => {
-                  const isActive = pathname === item.href
-                  return (
-                    <button
-                      key={item.name}
-                      onClick={() => router.push(item.href)}
-                      className={`nav-link ${isActive ? 'active' : ''}`}
-                    >
-                      <item.icon className="h-5 w-5" />
-                      {item.name}
-                    </button>
-                  )
-                })}
+                {/* Operational Links */}
+                {navLinks.length > 0 && (
+                  <>
+                    <span className="text-xs text-gray-400 dark:text-gray-500 px-2 self-center">Opérations</span>
+                    {navLinks.map((item) => {
+                      const isActive = pathname === item.href
+                      return (
+                        <button
+                          key={item.name}
+                          onClick={() => router.push(item.href)}
+                          className={`nav-link ${isActive ? 'active' : ''}`}
+                        >
+                          <item.icon className="h-5 w-5" />
+                          {item.name}
+                        </button>
+                      )
+                    })}
+                  </>
+                )}
                 
-                {/* Admin-only navigation */}
-                {session.user?.role === 'ADMIN' && (
+                {/* Admin Section */}
+                {adminLinks.length > 0 && (
                   <>
                     <div className="w-px h-6 bg-gray-300 dark:bg-gray-600 mx-2"></div>
-                    {adminNavigation.map((item) => {
+                    <span className="text-xs text-gray-400 dark:text-gray-500 px-2 self-center">Administration</span>
+                    {adminLinks.map((item) => {
                       const isActive = pathname === item.href
                       return (
                         <button
@@ -119,6 +155,12 @@ export default function NavBar() {
                     <UserIcon className="h-4 w-4" />
                   </div>
                   <span>{session.user?.name}</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400">
+                    {role === 'SUPER_ADMIN' ? 'Super Admin' : 
+                     role === 'ADMIN' ? 'Admin' : 
+                     role === 'WAITER' ? 'Serveur' : 
+                     role === 'KITCHEN' ? 'Cuisine' : role}
+                  </span>
                 </Menu.Button>
                 
                 <Transition
@@ -137,7 +179,26 @@ export default function NavBar() {
                           <div className="px-4 py-2 text-sm text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-gray-800">
                             <p className="font-medium">{session.user?.name}</p>
                             <p className="text-gray-500 dark:text-gray-400">{session.user?.email}</p>
+                            <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                              {role === 'SUPER_ADMIN' ? 'Super Administrateur' : 
+                               role === 'ADMIN' ? 'Administrateur' : 
+                               role === 'WAITER' ? 'Serveur' : 
+                               role === 'KITCHEN' ? 'Cuisine' : role}
+                            </p>
                           </div>
+                        )}
+                      </Menu.Item>
+                      <Menu.Item>
+                        {({ active }) => (
+                          <button
+                            onClick={() => router.push('/profile')}
+                            className={`${
+                              active ? 'bg-gray-100 dark:bg-gray-800' : ''
+                            } flex w-full items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors`}
+                          >
+                            <UserIcon className="mr-3 h-4 w-4" />
+                            Mon profil
+                          </button>
                         )}
                       </Menu.Item>
                       <Menu.Item>
@@ -200,32 +261,13 @@ export default function NavBar() {
             </div>
             
             <div className="px-2 pt-2 pb-3 space-y-1">
-              {navigation.map((item) => {
-                const isActive = pathname === item.href
-                return (
-                  <button
-                    key={item.name}
-                    onClick={() => {
-                      router.push(item.href)
-                      setMobileMenuOpen(false)
-                    }}
-                    className={`${
-                      isActive
-                        ? 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
-                        : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
-                    } group flex items-center px-3 py-2 text-base font-medium rounded-md w-full transition-colors`}
-                  >
-                    <item.icon className="mr-4 h-6 w-6" />
-                    {item.name}
-                  </button>
-                )
-              })}
-              
-              {/* Admin-only navigation in mobile */}
-              {session.user?.role === 'ADMIN' && (
+              {/* Operational Links */}
+              {navLinks.length > 0 && (
                 <>
-                  <div className="border-t border-gray-200 dark:border-gray-700 my-2"></div>
-                  {adminNavigation.map((item) => {
+                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Opérations
+                  </div>
+                  {navLinks.map((item) => {
                     const isActive = pathname === item.href
                     return (
                       <button
@@ -247,28 +289,36 @@ export default function NavBar() {
                   })}
                 </>
               )}
-            </div>
-            
-            <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200 dark:border-gray-800">
-              <div className="flex items-center space-x-3 mb-3">
-                <div className="h-10 w-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center">
-                  <UserIcon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-gray-900 dark:text-gray-100">{session.user?.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400">{session.user?.email}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => {
-                  signOut({ callbackUrl: '/auth/signin' })
-                  setMobileMenuOpen(false)
-                }}
-                className="flex w-full items-center px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors"
-              >
-                <ArrowRightOnRectangleIcon className="mr-3 h-4 w-4" />
-                Se déconnecter
-              </button>
+              
+              {/* Admin-only navigation in mobile */}
+              {adminLinks.length > 0 && (
+                <>
+                  <div className="border-t border-gray-200 dark:border-gray-700 my-2"></div>
+                  <div className="px-3 py-2 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                    Administration
+                  </div>
+                  {adminLinks.map((item) => {
+                    const isActive = pathname === item.href
+                    return (
+                      <button
+                        key={item.name}
+                        onClick={() => {
+                          router.push(item.href)
+                          setMobileMenuOpen(false)
+                        }}
+                        className={`${
+                          isActive
+                            ? 'bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100'
+                            : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100'
+                        } group flex items-center px-3 py-2 text-base font-medium rounded-md w-full transition-colors`}
+                      >
+                        <item.icon className="mr-4 h-6 w-6" />
+                        {item.name}
+                      </button>
+                    )
+                  })}
+                </>
+              )}
             </div>
           </div>
         </div>

@@ -7,10 +7,10 @@ export async function GET(request: NextRequest) {
   try {
     const currentUser = await requireAuth()
     
-    // Only ADMIN users can view all users
-    if (currentUser.role !== 'ADMIN') {
+    // Only SUPER_ADMIN can view all users
+    if (currentUser.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
-        { error: 'Only administrators can view users' },
+        { error: 'Only super administrators can view users' },
         { status: 403 }
       )
     }
@@ -59,10 +59,10 @@ export async function POST(request: NextRequest) {
   try {
     const currentUser = await requireAuth()
     
-    // Only ADMIN users can create new users
-    if (currentUser.role !== 'ADMIN') {
+    // Only SUPER_ADMIN can create new users
+    if (currentUser.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
-        { error: 'Only administrators can create users' },
+        { error: 'Only super administrators can create users' },
         { status: 403 }
       )
     }
@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Validate role
+    // Validate role (SUPER_ADMIN can create any role except SUPER_ADMIN)
     const validRoles = ['WAITER', 'KITCHEN', 'ADMIN']
     if (!validRoles.includes(role)) {
       return NextResponse.json(
@@ -86,6 +86,9 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
+
+    // Determine restaurant ID
+    let targetRestaurantId: string | undefined = restaurantId || undefined;
 
     // Check if email already exists
     const existingUser = await prisma.user.findUnique({
@@ -99,33 +102,37 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Determine restaurant ID - use provided restaurantId or current user's restaurant
-    const targetRestaurantId = restaurantId || currentUser.restaurantId
+    // Verify restaurant exists if restaurantId is provided
+    if (targetRestaurantId) {
+      const restaurant = await prisma.restaurant.findUnique({
+        where: { id: targetRestaurantId }
+      })
 
-    // Verify restaurant exists
-    const restaurant = await prisma.restaurant.findUnique({
-      where: { id: targetRestaurantId }
-    })
-
-    if (!restaurant) {
-      return NextResponse.json(
-        { error: 'Restaurant not found' },
-        { status: 404 }
-      )
+      if (!restaurant) {
+        return NextResponse.json(
+          { error: 'Restaurant not found' },
+          { status: 404 }
+        )
+      }
     }
 
     // Hash password
     const hashedPassword = await bcrypt.hash(password, 12)
 
     // Create new user
+    const userData: any = {
+      name,
+      email,
+      password: hashedPassword,
+      role
+    }
+
+    if (targetRestaurantId) {
+      userData.restaurantId = targetRestaurantId
+    }
+
     const newUser = await prisma.user.create({
-      data: {
-        name,
-        email,
-        password: hashedPassword,
-        role,
-        restaurantId: targetRestaurantId
-      },
+      data: userData,
       select: {
         id: true,
         email: true,

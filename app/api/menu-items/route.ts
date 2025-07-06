@@ -80,6 +80,13 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    if (!user.restaurantId) {
+      return NextResponse.json(
+        { error: 'Restaurant ID is required to create a menu item.' },
+        { status: 400 }
+      )
+    }
+
     const menuItem = await prisma.menuItem.create({
       data: {
         name,

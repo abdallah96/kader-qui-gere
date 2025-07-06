@@ -165,8 +165,20 @@ async function main() {
 
   // Create users with hashed passwords
   const hashedPassword = await bcrypt.hash('password123', 12)
+  const superAdminPassword = await bcrypt.hash('superadmin123', 12)
   
   const users = await Promise.all([
+    // Super Admin (no restaurant assigned)
+    prisma.user.upsert({
+      where: { email: 'superadmin@k-gere.com' },
+      update: {},
+      create: {
+        email: 'superadmin@k-gere.com',
+        name: 'Super Administrateur',
+        role: 'SUPER_ADMIN',
+        password: superAdminPassword
+      }
+    }),
     prisma.user.upsert({
       where: { email: 'waiter@restaurant.com' },
       update: {},

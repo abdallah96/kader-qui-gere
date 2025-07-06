@@ -14,7 +14,12 @@ export async function DELETE(request: NextRequest) {
       )
     }
 
-
+    if (!currentUser.restaurantId) {
+      return NextResponse.json(
+        { error: 'Restaurant ID is required to delete the restaurant.' },
+        { status: 400 }
+      )
+    }
 
     // Delete the restaurant (this will cascade delete all related data)
     await prisma.restaurant.delete({

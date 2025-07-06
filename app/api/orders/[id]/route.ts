@@ -11,7 +11,7 @@ export async function GET(
     const order = await prisma.order.findUnique({
       where: { 
         id: params.id,
-        restaurantId: user.restaurantId // Only allow access to orders from the user's restaurant
+        restaurantId: user.restaurantId ?? undefined // Only allow access to orders from the user's restaurant
       },
       include: {
         user: {
@@ -65,7 +65,7 @@ export async function PUT(
     const existingOrder = await prisma.order.findUnique({
       where: {
         id: params.id,
-        restaurantId: user.restaurantId
+        restaurantId: user.restaurantId ?? undefined
       }
     })
 

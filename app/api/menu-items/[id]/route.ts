@@ -8,11 +8,15 @@ export async function GET(
 ) {
   try {
     const user = await requireAuth()
+    
+    // SUPER_ADMIN can access any menu item, others can only access their restaurant's items
+    const whereClause: any = { id: params.id }
+    if (user.role !== 'SUPER_ADMIN' && user.restaurantId) {
+      whereClause.restaurantId = user.restaurantId
+    }
+    
     const menuItem = await prisma.menuItem.findUnique({
-      where: { 
-        id: params.id,
-        restaurantId: user.restaurantId // Only allow access to items from the user's restaurant
-      },
+      where: whereClause,
       include: {
         category: true
       }
@@ -50,12 +54,15 @@ export async function PUT(
     const body = await request.json()
     const { name, description, price, categoryId, stockLevel, isAvailable, minStockLevel, maxStockLevel, unit } = body
 
+    // SUPER_ADMIN can access any menu item, others can only access their restaurant's items
+    const whereClause: any = { id: params.id }
+    if (user.role !== 'SUPER_ADMIN' && user.restaurantId) {
+      whereClause.restaurantId = user.restaurantId
+    }
+
     // First verify the item exists and belongs to the user's restaurant
     const existingItem = await prisma.menuItem.findUnique({
-      where: {
-        id: params.id,
-        restaurantId: user.restaurantId
-      }
+      where: whereClause
     })
 
     if (!existingItem) {
@@ -108,12 +115,15 @@ export async function DELETE(
   try {
     const user = await requireAuth()
     
+    // SUPER_ADMIN can access any menu item, others can only access their restaurant's items
+    const whereClause: any = { id: params.id }
+    if (user.role !== 'SUPER_ADMIN' && user.restaurantId) {
+      whereClause.restaurantId = user.restaurantId
+    }
+    
     // First verify the item exists and belongs to the user's restaurant
     const existingItem = await prisma.menuItem.findUnique({
-      where: {
-        id: params.id,
-        restaurantId: user.restaurantId
-      }
+      where: whereClause
     })
 
     if (!existingItem) {

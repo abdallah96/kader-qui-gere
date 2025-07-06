@@ -31,15 +31,15 @@ model User {
   id             String          @id @default(cuid())
   email          String          @unique
   name           String
-  role           String          @default("WAITER")
+  role           String          @default("WAITER") // SUPER_ADMIN, ADMIN, WAITER, KITCHEN
   password       String
-  restaurantId   String
+  restaurantId   String?
   isActive       Boolean         @default(true)
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   orders         Order[]
   stockMovements StockMovement[]
-  restaurant     Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant     Restaurant?     @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
 }
 
 model Category {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireAuth } from '@/lib/auth-helpers'
+import bcrypt from 'bcryptjs'
 
 export async function DELETE(
   request: NextRequest,
@@ -9,10 +10,10 @@ export async function DELETE(
   try {
     const currentUser = await requireAuth()
     
-    // Only ADMIN users can delete other users
-    if (currentUser.role !== 'ADMIN') {
+    // Only SUPER_ADMIN can delete users
+    if (currentUser.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
-        { error: 'Only administrators can delete users' },
+        { error: 'Only super administrators can delete users' },
         { status: 403 }
       )
     }
@@ -90,6 +91,85 @@ export async function DELETE(
     
     return NextResponse.json(
       { error: 'Failed to delete user' },
+      { status: 500 }
+    )
+  }
+} 
+
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const currentUser = await requireAuth()
+    
+    // Users can only update their own password
+    if (currentUser.id !== params.id) {
+      return NextResponse.json(
+        { error: 'You can only update your own password' },
+        { status: 403 }
+      )
+    }
+
+    const body = await request.json()
+    const { currentPassword, newPassword } = body
+
+    // Validate input
+    if (!currentPassword || !newPassword) {
+      return NextResponse.json(
+        { error: 'Current password and new password are required' },
+        { status: 400 }
+      )
+    }
+
+    if (newPassword.length < 6) {
+      return NextResponse.json(
+        { error: 'New password must be at least 6 characters long' },
+        { status: 400 }
+      )
+    }
+
+    // Get the user to verify current password
+    const user = await prisma.user.findUnique({
+      where: { id: params.id }
+    })
+
+    if (!user) {
+      return NextResponse.json(
+        { error: 'User not found' },
+        { status: 404 }
+      )
+    }
+
+    // Verify current password
+    const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.password)
+    if (!isCurrentPasswordValid) {
+      return NextResponse.json(
+        { error: 'Current password is incorrect' },
+        { status: 400 }
+      )
+    }
+
+    // Hash new password
+    const hashedNewPassword = await bcrypt.hash(newPassword, 12)
+
+    // Update password
+    await prisma.user.update({
+      where: { id: params.id },
+      data: { password: hashedNewPassword }
+    })
+
+    return NextResponse.json({ message: 'Password updated successfully' })
+  } catch (error) {
+    console.error('Error updating password:', error)
+    if (error instanceof Error && error.message === 'Unauthorized') {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401 }
+      )
+    }
+    return NextResponse.json(
+      { error: 'Failed to update password' },
       { status: 500 }
     )
   }

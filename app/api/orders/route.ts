@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
     const menuItems = await prisma.menuItem.findMany({
       where: {
         id: { in: menuItemIds },
-        restaurantId: user.restaurantId
+        restaurantId: user.restaurantId ?? undefined
       }
     })
 
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
         customerName,
         total,
         userId,
-        restaurantId: user.restaurantId,
+        restaurantId: user.restaurantId ?? undefined,
         status: 'PENDING',
         orderItems: {
           create: items.map((item: any) => ({
@@ -186,6 +186,12 @@ export async function POST(request: NextRequest) {
         }
       })
 
+      if (!user.restaurantId) {
+        return NextResponse.json(
+          { error: 'Restaurant ID is required to create a stock movement.' },
+          { status: 400 }
+        )
+      }
       // Create stock movement record
       await prisma.stockMovement.create({
         data: {

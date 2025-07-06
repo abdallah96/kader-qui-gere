@@ -11,7 +11,9 @@ import {
   ArrowTrendingUpIcon,
   ClockIcon,
   ExclamationTriangleIcon,
-  CheckCircleIcon
+  CheckCircleIcon,
+  Cog6ToothIcon,
+  UserGroupIcon
 } from '@heroicons/react/24/outline'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui/card'
 
@@ -32,6 +34,22 @@ export default function Dashboard() {
     lowStockItems: 0
   })
   const [loading, setLoading] = useState(true)
+  const [dataPeriod, setDataPeriod] = useState('7d')
+
+  const getPeriodText = (period: string) => {
+    switch (period) {
+      case '7d':
+        return '7 derniers jours'
+      case '30d':
+        return '30 derniers jours'
+      case '90d':
+        return '90 derniers jours'
+      case '1y':
+        return '12 derniers mois'
+      default:
+        return '7 derniers jours'
+    }
+  }
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -39,19 +57,25 @@ export default function Dashboard() {
     } else if (status === 'authenticated') {
       fetchDashboardStats()
     }
-  }, [status, router])
+  }, [status, router, dataPeriod])
 
   const fetchDashboardStats = async () => {
     try {
       setLoading(true)
-      // Fetch analytics data
-      const response = await fetch('/api/analytics/enhanced?period=7d')
+      
+      // Fetch analytics data for current period
+      const response = await fetch(`/api/analytics/enhanced?period=${dataPeriod}`)
       if (response.ok) {
         const data = await response.json()
+        
+        // Fetch pending orders count
+        const pendingResponse = await fetch('/api/orders?status=PENDING')
+        const pendingData = pendingResponse.ok ? await pendingResponse.json() : []
+        
         setStats({
           totalOrders: data.summary?.totalOrders || 0,
           totalRevenue: data.summary?.totalRevenue || 0,
-          pendingOrders: 0, // You can add this to your analytics API
+          pendingOrders: pendingData.length || 0,
           lowStockItems: data.stockAlerts?.lowStockItems?.length || 0
         })
       }
@@ -112,6 +136,47 @@ export default function Dashboard() {
     return null
   }
 
+  // SUPER_ADMIN: show a special dashboard
+  if (session.user?.role === 'SUPER_ADMIN') {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold gradient-text mb-2">
+              Bonjour, {session.user?.name} 👋
+            </h1>
+            <p className="text-lg text-gray-600 dark:text-gray-300 mb-4">
+              Vous êtes Super Administrateur. Vous pouvez gérer tous les restaurants, administrateurs et utilisateurs de l'application.
+            </p>
+            <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-6 mb-8">
+              <h2 className="text-xl font-semibold text-blue-800 dark:text-blue-200 mb-2">Pouvoirs du Super Administrateur</h2>
+              <ul className="list-disc pl-6 text-blue-900 dark:text-blue-100 text-base space-y-1">
+                <li>Créer, modifier et supprimer des restaurants</li>
+                <li>Créer et gérer les comptes administrateurs</li>
+                <li>Voir et gérer tous les utilisateurs</li>
+                <li>Accès complet à toutes les fonctionnalités</li>
+              </ul>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <button
+                onClick={() => router.push('/settings')}
+                className="flex items-center justify-center px-6 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow transition-colors text-lg font-medium"
+              >
+                <Cog6ToothIcon className="h-6 w-6 mr-3" /> Gérer les Restaurants
+              </button>
+              <button
+                onClick={() => router.push('/users')}
+                className="flex items-center justify-center px-6 py-4 bg-purple-600 hover:bg-purple-700 text-white rounded-lg shadow transition-colors text-lg font-medium"
+              >
+                <UserGroupIcon className="h-6 w-6 mr-3" /> Gérer les Utilisateurs
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
       {/* Header */}
@@ -123,8 +188,19 @@ export default function Dashboard() {
                 Bonjour, {session.user?.name} 👋
               </h1>
               <p className="mt-2 text-gray-600 dark:text-gray-400">
-                Voici un aperçu de votre restaurant aujourd'hui
+                Voici un aperçu de votre restaurant
               </p>
+            </div>
+            <div className="flex items-center space-x-4">
+              <select
+                value={dataPeriod}
+                onChange={(e) => setDataPeriod(e.target.value)}
+                className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              >
+                <option value="7d">7 derniers jours</option>
+                <option value="30d">30 derniers jours</option>
+                <option value="90d">90 derniers jours</option>
+              </select>
             </div>
             <div className="hidden sm:block">
               <div className="text-right">
@@ -144,7 +220,7 @@ export default function Dashboard() {
           <Card className="hover-lift">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                Commandes Totales
+                Commandes ({getPeriodText(dataPeriod)})
               </CardTitle>
               <ClipboardDocumentListIcon className="h-4 w-4 text-gray-400" />
             </CardHeader>
@@ -157,7 +233,7 @@ export default function Dashboard() {
                 )}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                +12% par rapport à hier
+                {stats.totalOrders > 0 ? `${stats.totalOrders} commandes` : 'Aucune commande'}
               </p>
             </CardContent>
           </Card>
@@ -165,7 +241,7 @@ export default function Dashboard() {
           <Card className="hover-lift">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                Revenus Totaux
+                Revenus ({getPeriodText(dataPeriod)})
               </CardTitle>
               <ArrowTrendingUpIcon className="h-4 w-4 text-green-500" />
             </CardHeader>
@@ -174,11 +250,11 @@ export default function Dashboard() {
                 {loading ? (
                   <div className="h-8 w-20 bg-gray-200 dark:bg-gray-800 rounded animate-pulse"></div>
                 ) : (
-                  `${(stats.totalRevenue / 1000).toFixed(0)}k CFA`
+                  `${stats.totalRevenue.toLocaleString('fr-FR')} CFA`
                 )}
               </div>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                +8% par rapport à hier
+                {stats.totalRevenue > 0 ? 'Revenus totaux' : 'Aucun revenu'}
               </p>
             </CardContent>
           </Card>
@@ -267,39 +343,83 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      Nouvelle commande créée
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Il y a 5 minutes
-                    </p>
+                {stats.pendingOrders > 0 ? (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        {stats.pendingOrders} commande{stats.pendingOrders > 1 ? 's' : ''} en attente
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Nécessitent votre attention
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      Stock mis à jour
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Il y a 15 minutes
-                    </p>
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        Aucune commande en attente
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Toutes les commandes sont traitées
+                      </p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-center space-x-3">
-                  <div className="w-2 h-2 bg-yellow-500 rounded-full"></div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                      Alerte de stock faible
-                    </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
-                      Il y a 1 heure
-                    </p>
+                )}
+                
+                {stats.lowStockItems > 0 ? (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-red-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        {stats.lowStockItems} produit{stats.lowStockItems > 1 ? 's' : ''} en stock faible
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Réapprovisionnement nécessaire
+                      </p>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        Stock en bon état
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Tous les niveaux sont corrects
+                      </p>
+                    </div>
+                  </div>
+                )}
+                
+                {stats.totalOrders > 0 ? (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        {stats.totalOrders} commande{stats.totalOrders > 1 ? 's' : ''} traitées
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Sur les {getPeriodText(dataPeriod)}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex items-center space-x-3">
+                    <div className="w-2 h-2 bg-gray-500 rounded-full"></div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                        Aucune activité récente
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        Créez votre première commande
+                      </p>
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
