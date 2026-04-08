@@ -108,3 +108,13 @@ Desktop.ini
 # Temporary files
 *.tmp
 *.temp 
+
+# Internal documentation drafts
+AUTH_FIX_GUIDE.md
+CASE_STUDY.md
+DEPLOYMENT.md
+DOCUMENTATION.md
+FIXES_SUMMARY.md
+SETUP_GUIDE.md
+USER_DELETION_GUIDE.md
+VERCEL_DEPLOYMENT.md
